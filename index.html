@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Coup d’envoi : Conference League, 17 décembre 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=Figtree:wght@500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#2a0f66;color:#1b1140;font:500 16px/1.45 Figtree,sans-serif;padding:16px}
+main{max-width:720px;margin:auto}
+h1,h2,h3,.big{font-family:'Bricolage Grotesque',sans-serif;line-height:1.05}
+header{color:#fff;padding:18px 0}h1{font-size:44px;color:#ffe14a}
+.match,.card{display:block;width:100%;background:#fff;border:0;border-radius:18px;padding:16px;margin-bottom:12px;font:inherit;color:inherit;text-align:left}
+.match{cursor:pointer;border-left:10px solid #ff4f9a}.match:nth-child(even){border-color:#19c3e6}
+.match:hover,.match:focus-visible{outline:4px solid #ffe14a}
+.teams{display:flex;justify-content:space-between;gap:8px;font:800 19px 'Bricolage Grotesque'}
+.teams div:last-child{text-align:right}
+i{display:inline-block;width:26px;height:26px;border-radius:7px;color:#fff;font:700 14px/26px Figtree;text-align:center;margin:4px 3px 0 0}
+.V{background:#12a150}.N{background:#f08c00}.D{background:#e5383b}
+.back{background:#ffe14a;border:0;border-radius:99px;padding:10px 18px;font:700 16px Figtree;cursor:pointer;margin-bottom:12px}
+h2{font-size:28px}h3{font-size:21px;margin-bottom:10px;color:#6a2fd0}
+.row{display:grid;grid-template-columns:1fr 1.3fr 1fr;text-align:center;padding:8px 0;border-top:1px solid #eee;align-items:center}
+.row b{font-size:18px}.row span{font-size:14px;color:#5b5478}
+.big{font-size:52px;color:#e0287d}
+.bar{height:14px;border-radius:9px;background:#eee;overflow:hidden;margin:4px 0 10px}.bar em{display:block;height:100%;background:#19c3e6}
+p.note{font-size:14px;color:#5b5478}footer{color:#d9ccff;font-size:14px;padding:12px 0}
+</style></head><body><main id="app"></main>
+<script>
+const N={LUG:'Lugano',RSB:'Étoile Rouge',HAJ:'Hajduk Split',AJA:'Ajax',GEN:'La Gantoise',AGF:'AGF Aarhus',EGN:'Egnatia',MID:'Midtjylland',KUP:'KuPS',TRA:'Trabzonspor',MJA:'Mjällby',INT:'Inter d’Escaldes',PAN:'Panathinaïkos',BOR:'Borac',CSK:'CSKA Sofia',MON:'Monaco',RIG:'Riga',KAI:'Kaïrat',CRA:'U. Craiova',GET:'Getafe',ATA:'Atalanta',PAF:'Pafos',BHA:'Brighton',KAU:'Kauno Žalgiris',COP:'Copenhague',BRA:'Braga',TWE:'Twente',THU:'Thoune',HEA:'Hearts',NOR:'Nordsjælland',STV:'Saint-Trond',IBE:'Iberia 1999',FRE:'Fribourg',JAB:'Jablonec',BRN:'Brann',LIN:'Lincoln Red Imps'};
+// Résultats des journées 1 à 5 : domicile, extérieur, score
+const R=`LUG RSB 32,HAJ AJA 21,GEN AGF 10,EGN MID 11,KUP TRA 24,MJA INT 20,PAN BOR 21,CSK MON 12,RIG KAI 11,CRA GET 11,ATA PAF 31,BHA KAU 40,COP BRA 30,TWE THU 10,HEA NOR 11,STV IBE 20,FRE JAB 32,BRN LIN 21
+KAI PAN 15,IBE MJA 11,NOR CSK 22,RSB COP 22,JAB BHA 00,KAU BRN 14,GET LUG 25,INT CRA 13,PAF RIG 11,TRA HEA 20,AJA ATA 20,AGF EGN 11,MON FRE 30,MID STV 01,THU HAJ 01,BOR KUP 20,LIN TWE 14,BRA GEN 20
+AGF BRA 00,ATA KAI 11,MID AJA 16,THU HEA 31,RSB INT 21,KUP GEN 00,LIN HAJ 10,MJA BOR 20,TRA FRE 01,MON NOR 20,COP IBE 21,LUG KAU 30,TWE PAF 31,GET BHA 01,STV BRN 11,PAN CSK 21,RIG JAB 11,CRA EGN 20
+KAI MJA 10,AJA THU 40,BHA CRA 40,IBE GET 10,JAB LUG 20,KAU RIG 20,HEA MON 23,EGN LIN 21,PAF MID 02,BRN AGF 14,NOR PAN 32,BOR ATA 23,HAJ STV 02,INT COP 20,GEN RSB 11,CSK TRA 12,BRA KUP 40,FRE TWE 21
+KAI CRA 03,COP LUG 11,IBE RSB 01,GET INT 41,KUP CSK 01,LIN MID 04,RIG ATA 16,FRE PAN 21,BRN BRA 10,TRA JAB 20,AGF TWE 10,BHA MON 22,THU GEN 23,HEA BOR 10,HAJ NOR 04,STV AJA 20,EGN KAU 31,MJA PAF 01`.split(/[,\n]/).map(s=>{const[h,a,g]=s.split(' ');return{h,a,x:+g[0],y:+g[1]}});
+// Matchs du 17/12 : domicile, extérieur, favori (H/A), cote américaine, ligne de buts
+const M=`AJA GET H -225 3.5,MON LIN H -2500 4.5,ATA MJA H -575 3.5,LUG STV H 115 3.5,MID HAJ - 0 0,NOR KUP H -1000 3.5,TWE KAI H -650 3.5,BOR RIG H -110 3.5,RSB TRA H 120 2.5,JAB IBE H -230 2.5,KAU FRE A -525 2.5,INT AGF A -205 3.5,GEN BRN H -125 3.5,PAF HEA H 145 3.5,PAN BHA A -115 2.5,CSK THU H -150 3.5,BRA EGN H -450 3.5,CRA COP H 140 2.5`.split(',').map(s=>s.split(' '));
+const games=t=>R.filter(m=>m.h==t||m.a==t).map(m=>{const dom=m.h==t,f=dom?m.x:m.y,c=dom?m.y:m.x;return{dom,f,c,adv:dom?m.a:m.h,r:f>c?'V':f<c?'D':'N'}});
+const pc=(a,fn)=>a.length?Math.round(100*a.filter(fn).length/a.length):0;
+const frac=(a,fn)=>`${pc(a,fn)} % <span>(${a.filter(fn).length}/${a.length})</span>`;
+const avg=(a,k)=>a.reduce((s,g)=>s+g[k],0)/a.length;
+const form=t=>games(t).map(g=>`<i class="${g.r}">${g.r}</i>`).join('');
+function model(h,a){
+ const H=games(h),A=games(a),lh=(avg(H,'f')+avg(A,'c'))/2,la=(avg(A,'f')+avg(H,'c'))/2;
+ const P=(l,k)=>{let p=Math.exp(-l);for(let i=1;i<=k;i++)p*=l/i;return p};
+ let w=0,d=0,o=0,t=0;
+ for(let i=0;i<12;i++)for(let j=0;j<12;j++){const p=P(lh,i)*P(la,j);t+=p;if(i>j)w+=p;if(i==j)d+=p;if(i+j>2)o+=p}
+ return{lh,la,btts:(1-Math.exp(-lh))*(1-Math.exp(-la)),w:w/t,d:d/t,l:1-(w+d)/t,o:o/t}}
+const app=document.getElementById('app');
+const head=`<header><h1>Coup d’envoi</h1><p>Conference League, jeudi 17 décembre 2026, 21h00</p></header>`;
+const foot=`<footer>Instantané du 17/12/2026. Résultats : Wikipédia (données UEFA). Cotes : ESPN / DraftKings, elles bougent, vérifie chez ton bookmaker. Aucun pari n’est sûr. 18+. Aide : Joueurs Info Service, 09 74 75 13 13.</footer>`;
+function list(){app.innerHTML=head+M.map(([h,a],i)=>`<button class="match" onclick="show(${i})"><div class="teams"><div>${N[h]}<br>${form(h)}</div><div>${N[a]}<br>${form(a)}</div></div></button>`).join('')+foot;scrollTo(0,0)}
+function show(i){
+ const[h,a,fav,us,ou]=M[i],H=games(h),A=games(a),m=model(h,a),p=v=>Math.round(v*100)+' %';
+ const row=(x,l,y)=>`<div class="row"><b>${x}</b><span>${l}</span><b>${y}</b></div>`;
+ const bar=(l,v)=>`<div>${l} : <b>${p(v)}</b><div class="bar"><em style="width:${p(v)}"></em></div></div>`;
+ const hist=(t,g)=>`<h3>${N[t]}</h3>`+g.slice().reverse().map(x=>`<p><i class="${x.r}">${x.r}</i> ${x.f}-${x.c} ${x.dom?'contre':'chez'} ${N[x.adv]}</p>`).join('');
+ const odds=fav=='-'?'Pas de cote trouvée pour ce match.':`Victoire ${N[fav=='H'?h:a]} : <b>${(+us>0?1+us/100:1+100/-us).toFixed(2)}</b><br>Ligne plus/moins de buts : ${ou}`;
+ app.innerHTML=`<header><button class="back" onclick="list()">Retour aux matchs</button><h2>${N[h]} – ${N[a]}</h2></header>
+ <div class="card"><h3>Forme européenne (ancien à récent)</h3><div class="teams"><div>${form(h)}</div><div>${form(a)}</div></div></div>
+ <div class="card"><h3>Les deux équipes marquent</h3><div class="big">${p(m.btts)}</div><p class="note">Mon estimation (loi de Poisson sur les buts marqués et encaissés). Fiabilité limitée : 5 matchs par équipe.</p></div>
+ <div class="card"><h3>Probabilités estimées</h3>${bar('Victoire '+N[h],m.w)}${bar('Match nul',m.d)}${bar('Victoire '+N[a],m.l)}${bar('Plus de 2,5 buts',m.o)}<p class="note">Buts attendus : ${m.lh.toFixed(1)} – ${m.la.toFixed(1)}</p></div>
+ <div class="card"><h3>Cote du favori</h3><p>${odds}</p></div>
+ <div class="card"><h3>Comparatif</h3>${row(N[h],'',N[a])}
+ ${row(frac(H.filter(g=>g.dom),g=>g.r=='V'),'Victoires (dom. / ext.)',frac(A.filter(g=>!g.dom),g=>g.r=='V'))}
+ ${row(avg(H,'f').toFixed(1),'Buts marqués / match',avg(A,'f').toFixed(1))}
+ ${row(avg(H,'c').toFixed(1),'Buts encaissés / match',avg(A,'c').toFixed(1))}
+ ${row(frac(H,g=>g.f&&g.c),'BTTS observé',frac(A,g=>g.f&&g.c))}
+ ${row(frac(H,g=>g.f+g.c>2),'Plus de 2,5 buts',frac(A,g=>g.f+g.c>2))}
+ ${row(frac(H,g=>!g.c),'Sans encaisser',frac(A,g=>!g.c))}
+ ${row('n.d.','Tirs / tirs cadrés','n.d.')}
+ <p class="note">Tirs non disponibles : FBref bloque les robots.</p></div>
+ <div class="card">${hist(h,H)}<br>${hist(a,A)}</div>${foot}`;scrollTo(0,0)}
+list();
+</script></body></html>
