@@ -56,9 +56,11 @@ function model(h,a){
 const app=document.getElementById('app');
 // identifiants ESPN, utilisés pour afficher les logos
 const ID={AJA:139,GET:2922,MON:174,LIN:17856,ATA:105,MJA:20301,BOR:20710,RIG:19246,BRA:2994,EGN:21943,CSK:10834,THU:3024,LUG:7672,STV:936,MID:572,HAJ:489,NOR:3101,KUP:8169,TWE:152,KAI:2528,INT:20703,AGF:7853,JAB:7922,IBE:20025,GEN:3611,BRN:620,KAU:20028,FRE:126,PAF:22281,HEA:262,PAN:443,BHA:331,RSB:2290,TRA:997,CRA:8089,COP:909};
-const logo=t=>`<img class="logo" alt="" src="https://a.espncdn.com/i/teamlogos/soccer/500/${ID[t]}.png" onerror="this.outerHTML='<span class=logo>${t}</span>'">`;
-const side=t=>`<div>${logo(t)}<div>${N[t]}</div>${form(t)}</div>`;
-const duel=(h,a)=>`<div class="teams">${side(h)}<div class="hour">21:00</div>${side(a)}</div>`;
+const nm=t=>N[t]||t;
+const logo=t=>!ID[t]?`<span class=logo>${nm(t).replace(/[^A-Za-zÀ-ÿ]/g,'').slice(0,3).toUpperCase()}</span>`:`<img class="logo" alt="" src="https://a.espncdn.com/i/teamlogos/soccer/500/${ID[t]}.png" onerror="this.outerHTML='<span class=logo>${t}</span>'">`;
+const fs=f=>[...f].map(r=>`<i class="${r}">${r}</i>`).join('');
+const side=(t,f)=>`<div>${logo(t)}<div>${nm(t)}</div>${f!=null?fs(f):form(t)}</div>`;
+const duel=(h,a,t,fh,fa)=>`<div class="teams">${side(h,fh)}<div class="hour">${t||''}</div>${side(a,fa)}</div>`;
 const foot=`<footer>Instantané du 17/12/2026. Résultats : Wikipédia (données UEFA). Cotes : ESPN / DraftKings, à vérifier chez ton bookmaker. Aucun pari n’est sûr. 18+. Aide : Joueurs Info Service, 09 74 75 13 13.</footer>`;
 // date locale au format AAAA-MM-JJ
 const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -66,17 +68,46 @@ let jour=iso(new Date());
 const jourDe=k=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+k);return d};
 const court=(d,o)=>{const t=d.toLocaleDateString('fr-FR',o).replace('.','');return t[0].toUpperCase()+t.slice(1)};
 const calendrier=()=>`<nav class="days">${[-3,-2,-1,0,1,2,3].map(k=>{const d=jourDe(k),v=iso(d);return`<button class="day" aria-pressed="${jour==v}" onclick="jour='${v}';list()">${court(d,{weekday:'short'})}<b>${d.getDate()}</b>${court(d,{month:'short'})}</button>`}).join('')}</nav>`;
-function list(){app.innerHTML=`<header><h1>Coup d’envoi</h1><p>Conference League</p></header>`+calendrier()+(jour=='2026-12-17'?M.map(([h,a],i)=>`<button class="match" onclick="show(${i})">${duel(h,a)}</button>`).join(''):`<div class="card">Aucun match chargé pour cette date.</div>`)+foot;scrollTo(0,0)}
+const f=(lg,t,h,a,fav='-',us=0,ou=0)=>({lg,t,h,a,fav,us,ou});
+const D={
+'2026-12-17':M.map(([h,a,fav,us,ou])=>({conf:1,lg:'Conference League',t:'21:00',h,a,fav,us,ou})),
+'2026-12-18':[f('Bundesliga','20:30','Bayern Munich','Werder Bremen','H',-330,3.5),f('Serie A','18:30','Frosinone','Lazio'),f('Serie A','20:45','Lecce','Inter Milan'),f('Süper Lig','18:00','Amedspor','Göztepe'),f('Süper Lig','18:00','Kasımpaşa','Fenerbahçe'),f('Saudi Pro League','14:00','Al Khaleej','Al Diriyah','A',140,2.5),f('Saudi Pro League','15:45','Al Taawoun','Al Faisaly','H',100,2.5)],
+'2026-12-19':[f('Premier League','13:30','Brentford','Newcastle'),f('Premier League','16:00','Bournemouth','Coventry'),f('Premier League','16:00','Leeds','Fulham'),f('Premier League','16:00','Man City','Hull City'),f('Premier League','18:30','Liverpool','Tottenham'),f('La Liga','14:00','Séville','Racing Santander'),f('La Liga','16:15','Valence','Espanyol'),f('La Liga','18:30','Osasuna','Villarreal'),f('La Liga','21:00','Barcelone','Real Sociedad'),f('Bundesliga','15:30','Augsburg','Paderborn'),f('Bundesliga','15:30','Leverkusen','Eintracht Francfort'),f('Bundesliga','15:30','Elversberg','Hambourg'),f('Bundesliga','15:30','Mayence','Cologne'),f('Serie A','15:00','Sassuolo','Parme'),f('Serie A','18:00','Milan','Côme'),f('Serie A','20:45','Roma','Juventus'),f('Primeira Liga','19:00','Alverca','Gil Vicente'),f('Primeira Liga','21:30','Arouca','Casa Pia')]};
+const PARTIEL={'2026-12-19':'Liste incomplète : il manque notamment des matchs de Bundesliga, Ligue 1, Süper Lig et Saudi Pro League.'};
+let cur=[];
+function list(){cur=D[jour]||[];const g=[...new Set(cur.map(e=>e.lg))];
+ app.innerHTML=`<header><h1>Coup d’envoi</h1><p>Matchs du jour, heures de Paris</p></header>`+calendrier()+(PARTIEL[jour]?`<div class="card clair note">${PARTIEL[jour]}</div>`:'')+(cur.length?g.map(l=>`<h3>${l}</h3>`+cur.map((e,k)=>e.lg==l?`<button class="match" onclick="show(${k})">${duel(e.h,e.a,e.t,e.s&&e.s.h.forme,e.s&&e.s.a.forme)}</button>`:'').join('')).join(''):`<div class="card">Aucun match chargé pour cette date.</div>`)+foot;scrollTo(0,0)}
+function simple(e){const o=e.fav=='-'?'':`<div class="card"><h3>Cote du favori</h3><p>Victoire ${nm(e.fav=='H'?e.h:e.a)} : <b>${(e.us>0?1+e.us/100:1+100/-e.us).toFixed(2)}</b><br>Ligne plus/moins de buts : ${e.ou}</p></div>`;
+ app.innerHTML=`<button class="back" onclick="list()">Retour aux matchs</button><p class="mut" style="margin-top:12px">${e.lg}</p><div class="card">${duel(e.h,e.a,e.t)}</div>${o}<div class="card clair"><h3>Statistiques</h3><p>Forme, BTTS et comparatif ne sont pas encore chargés pour ce championnat.</p></div>${foot}`;scrollTo(0,0)}
+function fiche(e){const{h,a,s}=e,S=s.h,T=s.a,P=s.p,c=e.cotes||{},z=v=>v==null?'n.d.':v;
+ const row=(x,l,y)=>`<div class="row"><b>${x}</b><span>${l}</span><b>${y}</b></div>`;
+ const vic=([w,n])=>n?`${Math.round(100*w/n)} % <span>(${w}/${n})</span>`:'n.d.';
+ const bar=(l,v)=>`<div>${l} : <b>${v} %</b><div class="bar"><em style="width:${v}%"></em></div></div>`;
+ const tile=(l,v)=>`<div class="tile"><b>${v}</b><span class="mut">${l}</span></div>`;
+ const hist=(t,x)=>`<div class="card"><h3>${t}</h3>`+x.derniers.slice().reverse().map(g=>`<p><i class="${g[0]}">${g[0]}</i> ${g[1]}-${g[2]} ${g[3]?'contre':'chez'} ${g[4]}</p>`).join('')+'</div>';
+ const odds=c.h?`<p>${h} : <b>${c.h}</b><br>Nul : <b>${c.n}</b><br>${a} : <b>${c.a}</b>${c.o25?`<br>Plus de 2,5 buts : <b>${c.o25}</b>`:''}</p>`:'<p>Pas de cote trouvée pour ce match.</p>';
+ app.innerHTML=`<button class="back" onclick="list()">Retour aux matchs</button><p class="mut" style="margin-top:12px">${e.lg}</p>
+ <div class="card">${duel(h,a,e.t,S.forme,T.forme)}</div>
+ <div class="tabs">${['Facteurs clés','Forme','Comparatif','Cotes'].map((t,k)=>`<button class="tab" onclick="tab(${k})">${t}</button>`).join('')}</div>
+ <section class="pane">${P?`<div class="tiles">${tile('Les 2 marquent',P.btts+' %')}${tile('+ de 2,5 buts',P.o25+' %')}${tile('Buts attendus',(P.lh+P.la).toFixed(1))}</div>
+ <div class="card">${bar('Victoire '+h,P.w)}${bar('Match nul',P.n)}${bar('Victoire '+a,P.l)}<p class="note">Estimations basées sur la saison en cours (${S.n} et ${T.n} matchs) : à prendre avec prudence.</p></div>`:'<div class="card">Pas assez de matchs joués pour estimer.</div>'}</section>
+ <section class="pane">${hist(h,S)}${hist(a,T)}</section>
+ <section class="pane"><div class="card">${row(h,'',a)}${row(vic(S.victoires),'Victoires (dom. / ext.)',vic(T.victoires))}
+ ${row(z(S.bm),'Buts marqués (dom. / ext.)',z(T.bm))}${row(z(S.be),'Buts encaissés',z(T.be))}
+ ${row(z(S.tirs),'Tirs / match',z(T.tirs))}${row(z(S.cadres),'Tirs cadrés / match',z(T.cadres))}
+ ${row(z(S.btts)+' %','BTTS observé',z(T.btts)+' %')}${row(z(S.o25)+' %','+ de 2,5 buts',z(T.o25)+' %')}${row(z(S.cs)+' %','Sans encaisser',z(T.cs)+' %')}</div></section>
+ <section class="pane"><div class="card"><h3>Cotes</h3>${odds}<p class="note">Moyenne des bookmakers (football-data.co.uk). À vérifier avant de miser.</p></div></section>${foot}`;
+ tab(0);scrollTo(0,0)}
 function tab(k){document.querySelectorAll('.pane').forEach((e,i)=>e.hidden=i!=k);document.querySelectorAll('.tab').forEach((e,i)=>e.setAttribute('aria-selected',i==k))}
-function show(i){
- const[h,a,fav,us,ou]=M[i],H=games(h),A=games(a),m=model(h,a),p=v=>Math.round(v*100)+' %';
+function show(k){const e=cur[k];if(!e.conf)return e.s?fiche(e):simple(e);
+ const[h,a,fav,us,ou]=[e.h,e.a,e.fav,e.us,e.ou],H=games(h),A=games(a),m=model(h,a),p=v=>Math.round(v*100)+' %';
  const row=(x,l,y)=>`<div class="row"><b>${x}</b><span>${l}</span><b>${y}</b></div>`;
  const bar=(l,v)=>`<div>${l} : <b>${p(v)}</b><div class="bar"><em style="width:${p(v)}"></em></div></div>`;
  const tile=(l,v)=>`<div class="tile"><b>${v}</b><span class="mut">${l}</span></div>`;
  const hist=(t,g)=>`<div class="card"><h3>${N[t]}</h3>`+g.slice().reverse().map(x=>`<p><i class="${x.r}">${x.r}</i> ${x.f}-${x.c} ${x.dom?'contre':'chez'} ${N[x.adv]}</p>`).join('')+'</div>';
  const odds=fav=='-'?'Pas de cote trouvée pour ce match.':`Victoire ${N[fav=='H'?h:a]} : <b>${(+us>0?1+us/100:1+100/-us).toFixed(2)}</b><br>Ligne plus/moins de buts : ${ou}`;
  app.innerHTML=`<button class="back" onclick="list()">Retour aux matchs</button>
- <div class="card" style="margin-top:12px">${duel(h,a)}</div>
+ <div class="card" style="margin-top:12px">${duel(h,a,e.t)}</div>
  <div class="tabs">${['Facteurs clés','Forme','Comparatif','Cote'].map((t,k)=>`<button class="tab" onclick="tab(${k})">${t}</button>`).join('')}</div>
  <section class="pane"><div class="tiles">${tile('Les 2 marquent',p(m.btts))}${tile('+ de 2,5 buts',p(m.o))}${tile('Buts attendus',(m.lh+m.la).toFixed(1))}</div>
  <div class="card clair"><h3>En clair</h3><p>${N[h]} marque ${avg(H,'f').toFixed(1)} but(s) par match, ${N[a]} en encaisse ${avg(A,'c').toFixed(1)}. Dans l’autre sens : ${avg(A,'f').toFixed(1)} marqués et ${avg(H,'c').toFixed(1)} encaissés.</p></div>
@@ -92,5 +123,9 @@ function show(i){
  <p class="note">Tirs et tirs cadrés non disponibles.</p></div></section>
  <section class="pane"><div class="card"><h3>Cote du favori</h3><p>${odds}</p></div></section>${foot}`;
  tab(0);scrollTo(0,0)}
-list();
+// fusionne data.json (mis à jour chaque jour par le robot) avec les données écrites à la main
+fetch('data.json?'+Date.now()).then(r=>r.json()).then(j=>{
+ const par={};j.matchs.forEach(m=>(par[m.date]=par[m.date]||[]).push(m));
+ for(const d in par){const ligues=new Set(par[d].map(m=>m.lg));D[d]=(D[d]||[]).filter(m=>!ligues.has(m.lg)).concat(par[d])}
+}).catch(()=>{}).finally(list);
 </script></body></html>
