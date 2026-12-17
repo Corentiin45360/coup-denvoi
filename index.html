@@ -56,6 +56,8 @@ function model(h,a){
 const app=document.getElementById('app');
 // identifiants ESPN, utilisés pour afficher les logos
 const ID={AJA:139,GET:2922,MON:174,LIN:17856,ATA:105,MJA:20301,BOR:20710,RIG:19246,BRA:2994,EGN:21943,CSK:10834,THU:3024,LUG:7672,STV:936,MID:572,HAJ:489,NOR:3101,KUP:8169,TWE:152,KAI:2528,INT:20703,AGF:7853,JAB:7922,IBE:20025,GEN:3611,BRN:620,KAU:20028,FRE:126,PAF:22281,HEA:262,PAN:443,BHA:331,RSB:2290,TRA:997,CRA:8089,COP:909};
+// Premier League : identifiants ESPN (noms de football-data.co.uk, plus variantes)
+Object.assign(ID,{"Arsenal":359,"Aston Villa":362,"Bournemouth":349,"Brentford":337,"Brighton":331,"Chelsea":363,"Coventry":388,"Crystal Palace":384,"Everton":368,"Fulham":370,"Hull":306,"Ipswich":373,"Leeds":357,"Liverpool":364,"Man City":382,"Man United":360,"Newcastle":361,"Nott'm Forest":393,"Sunderland":366,"Tottenham":367,"Coventry City":388,"Hull City":306,"Ipswich Town":373,"Manchester City":382,"Manchester United":360,"Newcastle United":361,"Nottingham Forest":393,"Leeds United":357,"Tottenham Hotspur":367,"AFC Bournemouth":349});
 const nm=t=>N[t]||t;
 const logo=t=>!ID[t]?`<span class=logo>${nm(t).replace(/[^A-Za-zÀ-ÿ]/g,'').slice(0,3).toUpperCase()}</span>`:`<img class="logo" alt="" src="https://a.espncdn.com/i/teamlogos/soccer/500/${ID[t]}.png" onerror="this.outerHTML='<span class=logo>${t}</span>'">`;
 const fs=f=>[...f].map(r=>`<i class="${r}">${r}</i>`).join('');
