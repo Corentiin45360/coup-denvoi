@@ -61,7 +61,7 @@ const logo=t=>!ID[t]?`<span class=logo>${nm(t).replace(/[^A-Za-zÀ-ÿ]/g,'').sli
 const fs=f=>[...f].map(r=>`<i class="${r}">${r}</i>`).join('');
 const side=(t,f)=>`<div>${logo(t)}<div>${nm(t)}</div>${f!=null?fs(f):form(t)}</div>`;
 const duel=(h,a,t,fh,fa)=>`<div class="teams">${side(h,fh)}<div class="hour">${t||''}</div>${side(a,fa)}</div>`;
-const foot=`<footer>Instantané du 17/12/2026. Résultats : Wikipédia (données UEFA). Cotes : ESPN / DraftKings, à vérifier chez ton bookmaker. Aucun pari n’est sûr. 18+. Aide : Joueurs Info Service, 09 74 75 13 13.</footer>`;
+const foot=`<footer>Mise à jour automatique chaque jour : Premier League, La Liga, Serie A, Bundesliga, Ligue 1, Süper Lig, Primeira Liga (football-data.co.uk). Saudi Pro League et Conference League : ajout manuel, donc incomplet. Résultats Conference League : Wikipédia (données UEFA). Cotes : ESPN / DraftKings, à vérifier chez ton bookmaker. Aucun pari n’est sûr. 18+. Aide : Joueurs Info Service, 09 74 75 13 13.</footer>`;
 // date locale au format AAAA-MM-JJ
 const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 let jour=iso(new Date());
@@ -73,7 +73,7 @@ const D={
 '2026-12-17':M.map(([h,a,fav,us,ou])=>({conf:1,lg:'Conference League',t:'21:00',h,a,fav,us,ou})),
 '2026-12-18':[f('Bundesliga','20:30','Bayern Munich','Werder Bremen','H',-330,3.5),f('Serie A','18:30','Frosinone','Lazio'),f('Serie A','20:45','Lecce','Inter Milan'),f('Süper Lig','18:00','Amedspor','Göztepe'),f('Süper Lig','18:00','Kasımpaşa','Fenerbahçe'),f('Saudi Pro League','14:00','Al Khaleej','Al Diriyah','A',140,2.5),f('Saudi Pro League','15:45','Al Taawoun','Al Faisaly','H',100,2.5)],
 '2026-12-19':[f('Premier League','13:30','Brentford','Newcastle'),f('Premier League','16:00','Bournemouth','Coventry'),f('Premier League','16:00','Leeds','Fulham'),f('Premier League','16:00','Man City','Hull City'),f('Premier League','18:30','Liverpool','Tottenham'),f('La Liga','14:00','Séville','Racing Santander'),f('La Liga','16:15','Valence','Espanyol'),f('La Liga','18:30','Osasuna','Villarreal'),f('La Liga','21:00','Barcelone','Real Sociedad'),f('Bundesliga','15:30','Augsburg','Paderborn'),f('Bundesliga','15:30','Leverkusen','Eintracht Francfort'),f('Bundesliga','15:30','Elversberg','Hambourg'),f('Bundesliga','15:30','Mayence','Cologne'),f('Serie A','15:00','Sassuolo','Parme'),f('Serie A','18:00','Milan','Côme'),f('Serie A','20:45','Roma','Juventus'),f('Primeira Liga','19:00','Alverca','Gil Vicente'),f('Primeira Liga','21:30','Arouca','Casa Pia')]};
-const PARTIEL={'2026-12-19':'Liste incomplète : il manque notamment des matchs de Bundesliga, Ligue 1, Süper Lig et Saudi Pro League.'};
+const PARTIEL={};
 let cur=[];
 function list(){cur=D[jour]||[];const g=[...new Set(cur.map(e=>e.lg))];
  app.innerHTML=`<header><h1>Coup d’envoi</h1><p>Matchs du jour, heures de Paris</p></header>`+calendrier()+(PARTIEL[jour]?`<div class="card clair note">${PARTIEL[jour]}</div>`:'')+(cur.length?g.map(l=>`<h3>${l}</h3>`+cur.map((e,k)=>e.lg==l?`<button class="match" onclick="show(${k})">${duel(e.h,e.a,e.t,e.s&&e.s.h.forme,e.s&&e.s.a.forme)}</button>`:'').join('')).join(''):`<div class="card">Aucun match chargé pour cette date.</div>`)+foot;scrollTo(0,0)}
