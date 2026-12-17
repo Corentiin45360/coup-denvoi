@@ -26,6 +26,11 @@ h3{font-size:21px;margin-bottom:10px}
 .row{display:grid;grid-template-columns:1fr 1.3fr 1fr;text-align:center;padding:9px 0;border-top:1px solid #26262e;align-items:center}.row span{color:#9a9aa6;font-size:13px}
 .bar{height:8px;border-radius:9px;background:#26262e;overflow:hidden;margin:4px 0 12px}.bar em{display:block;height:100%;background:#ff6a1f}
 footer{padding:12px 0}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:14px}
+.day{background:#14161b;border:0;border-radius:22px;padding:10px 0;color:#9a9aa6;font:500 13px Figtree,sans-serif;cursor:pointer}
+.day b{display:block;font-size:22px;line-height:1.3;color:#f4f4f6}
+.day[aria-pressed=true],.day[aria-pressed=true] b{background:#878df5;color:#0a0a14}
+.day[aria-pressed=true] b{background:none}
 </style></head><body><main id="app"></main>
 <script>
 const N={LUG:'Lugano',RSB:'Étoile Rouge',HAJ:'Hajduk Split',AJA:'Ajax',GEN:'La Gantoise',AGF:'AGF Aarhus',EGN:'Egnatia',MID:'Midtjylland',KUP:'KuPS',TRA:'Trabzonspor',MJA:'Mjällby',INT:'Inter d’Escaldes',PAN:'Panathinaïkos',BOR:'Borac',CSK:'CSKA Sofia',MON:'Monaco',RIG:'Riga',KAI:'Kaïrat',CRA:'U. Craiova',GET:'Getafe',ATA:'Atalanta',PAF:'Pafos',BHA:'Brighton',KAU:'Kauno Žalgiris',COP:'Copenhague',BRA:'Braga',TWE:'Twente',THU:'Thoune',HEA:'Hearts',NOR:'Nordsjælland',STV:'Saint-Trond',IBE:'Iberia 1999',FRE:'Fribourg',JAB:'Jablonec',BRN:'Brann',LIN:'Lincoln Red Imps'};
@@ -55,7 +60,13 @@ const logo=t=>`<img class="logo" alt="" src="https://a.espncdn.com/i/teamlogos/s
 const side=t=>`<div>${logo(t)}<div>${N[t]}</div>${form(t)}</div>`;
 const duel=(h,a)=>`<div class="teams">${side(h)}<div class="hour">21:00</div>${side(a)}</div>`;
 const foot=`<footer>Instantané du 17/12/2026. Résultats : Wikipédia (données UEFA). Cotes : ESPN / DraftKings, à vérifier chez ton bookmaker. Aucun pari n’est sûr. 18+. Aide : Joueurs Info Service, 09 74 75 13 13.</footer>`;
-function list(){app.innerHTML=`<header><h1>Coup d’envoi</h1><p>Conference League, jeudi 17 décembre 2026</p></header>`+M.map(([h,a],i)=>`<button class="match" onclick="show(${i})">${duel(h,a)}</button>`).join('')+foot;scrollTo(0,0)}
+// date locale au format AAAA-MM-JJ
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+let jour=iso(new Date());
+const jourDe=k=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+k);return d};
+const court=(d,o)=>{const t=d.toLocaleDateString('fr-FR',o).replace('.','');return t[0].toUpperCase()+t.slice(1)};
+const calendrier=()=>`<nav class="days">${[-3,-2,-1,0,1,2,3].map(k=>{const d=jourDe(k),v=iso(d);return`<button class="day" aria-pressed="${jour==v}" onclick="jour='${v}';list()">${court(d,{weekday:'short'})}<b>${d.getDate()}</b>${court(d,{month:'short'})}</button>`}).join('')}</nav>`;
+function list(){app.innerHTML=`<header><h1>Coup d’envoi</h1><p>Conference League</p></header>`+calendrier()+(jour=='2026-12-17'?M.map(([h,a],i)=>`<button class="match" onclick="show(${i})">${duel(h,a)}</button>`).join(''):`<div class="card">Aucun match chargé pour cette date.</div>`)+foot;scrollTo(0,0)}
 function tab(k){document.querySelectorAll('.pane').forEach((e,i)=>e.hidden=i!=k);document.querySelectorAll('.tab').forEach((e,i)=>e.setAttribute('aria-selected',i==k))}
 function show(i){
  const[h,a,fav,us,ou]=M[i],H=games(h),A=games(a),m=model(h,a),p=v=>Math.round(v*100)+' %';
