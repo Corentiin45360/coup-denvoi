@@ -31,6 +31,23 @@ footer{padding:12px 0}
 .day b{display:block;font-size:22px;line-height:1.3;color:#f4f4f6}
 .day[aria-pressed=true],.day[aria-pressed=true] b{background:#878df5;color:#0a0a14}
 .day[aria-pressed=true] b{background:none}
+.chips{display:flex;gap:8px;overflow-x:auto;margin:0 0 14px;padding-bottom:4px}
+.chip{flex:none;min-width:52px;height:52px;border-radius:14px;border:2px solid transparent;background:#1a1b20;color:#f4f4f6;font:700 13px Figtree,sans-serif;cursor:pointer;display:grid;place-items:center;padding:0 10px}
+.chip img{width:30px;height:30px;object-fit:contain}
+.chip[aria-pressed=true]{border-color:#3ddc84;background:#12261d}
+.pophead{display:flex;justify-content:space-between;align-items:center;margin:6px 0 12px}
+.pophead h2{font-size:26px}.pophead button{background:none;border:0;color:#9a9aa6;font:600 14px Figtree,sans-serif;cursor:pointer}
+.lgh{display:flex;align-items:center;gap:12px;width:100%;background:#1a1b20;border:0;border-radius:18px;padding:12px 14px;color:inherit;font:inherit;text-align:left;cursor:pointer;margin-top:6px}
+.lgh img{width:34px;height:34px;object-fit:contain}.lgh .lt{flex:1}.lgh b{display:block;font:700 20px 'Barlow Condensed',sans-serif}.lgh small{color:#9a9aa6}
+.badge{background:#2a2b31;border-radius:10px;padding:4px 10px;font-weight:700}
+.chev{width:34px;height:34px;border-radius:50%;background:#2a2b31;display:grid;place-items:center;transition:transform .2s}
+.lgh[aria-expanded=false] .chev{transform:rotate(180deg)}
+.mrow{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;background:none;border:0;border-bottom:1px solid #26262e;padding:14px 4px;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.mrow:hover,.mrow:focus-visible{background:#15151a;outline:none}
+.tl{display:flex;align-items:center;gap:12px;font-weight:700;font-size:17px;margin:6px 0}
+.mini{width:30px;height:30px;padding:3px;font-size:10px}
+.mr{display:flex;flex-direction:column;align-items:flex-end;gap:10px;color:#9a9aa6;font-weight:600}
+.go{color:#3ddc84}
 </style></head><body><main id="app"></main>
 <script>
 const N={LUG:'Lugano',RSB:'Étoile Rouge',HAJ:'Hajduk Split',AJA:'Ajax',GEN:'La Gantoise',AGF:'AGF Aarhus',EGN:'Egnatia',MID:'Midtjylland',KUP:'KuPS',TRA:'Trabzonspor',MJA:'Mjällby',INT:'Inter d’Escaldes',PAN:'Panathinaïkos',BOR:'Borac',CSK:'CSKA Sofia',MON:'Monaco',RIG:'Riga',KAI:'Kaïrat',CRA:'U. Craiova',GET:'Getafe',ATA:'Atalanta',PAF:'Pafos',BHA:'Brighton',KAU:'Kauno Žalgiris',COP:'Copenhague',BRA:'Braga',TWE:'Twente',THU:'Thoune',HEA:'Hearts',NOR:'Nordsjælland',STV:'Saint-Trond',IBE:'Iberia 1999',FRE:'Fribourg',JAB:'Jablonec',BRN:'Brann',LIN:'Lincoln Red Imps'};
@@ -83,8 +100,25 @@ const D={
 '2026-12-19':[f('Premier League','13:30','Brentford','Newcastle'),f('Premier League','16:00','Bournemouth','Coventry'),f('Premier League','16:00','Leeds','Fulham'),f('Premier League','16:00','Man City','Hull City'),f('Premier League','18:30','Liverpool','Tottenham'),f('La Liga','14:00','Séville','Racing Santander'),f('La Liga','16:15','Valence','Espanyol'),f('La Liga','18:30','Osasuna','Villarreal'),f('La Liga','21:00','Barcelone','Real Sociedad'),f('Bundesliga','15:30','Augsburg','Paderborn'),f('Bundesliga','15:30','Leverkusen','Eintracht Francfort'),f('Bundesliga','15:30','Elversberg','Hambourg'),f('Bundesliga','15:30','Mayence','Cologne'),f('Serie A','15:00','Sassuolo','Parme'),f('Serie A','18:00','Milan','Côme'),f('Serie A','20:45','Roma','Juventus'),f('Primeira Liga','19:00','Alverca','Gil Vicente'),f('Primeira Liga','21:30','Arouca','Casa Pia')]};
 const PARTIEL={};
 let cur=[];
-function list(){cur=D[jour]||[];const g=[...new Set(cur.map(e=>e.lg))];
- app.innerHTML=`<header><h1>Coup d’envoi</h1><p>Matchs du jour, heures de Paris</p></header>`+calendrier()+(PARTIEL[jour]?`<div class="card clair note">${PARTIEL[jour]}</div>`:'')+(cur.length?g.map(l=>`<h3>${l}</h3>`+cur.map((e,k)=>e.lg==l?`<button class="match" onclick="show(${k})">${duel(e.h,e.a,e.t,e.s&&e.s.h.forme,e.s&&e.s.a.forme)}</button>`:'').join('')).join(''):`<div class="card">Aucun match chargé pour cette date.</div>`)+foot;scrollTo(0,0)}
+const LGS={'Premier League':['England',23],'La Liga':['Spain',15],'Bundesliga':['Germany',10],'Serie A':['Italy',12],'Ligue 1':['France',9],'Conference League':['Europe',null],'Süper Lig':['Türkiye',18],'Primeira Liga':['Portugal',14],'Saudi Pro League':['Saudi Arabia',2488]};
+const lgLogo=l=>LGS[l]&&LGS[l][1]?`https://a.espncdn.com/i/leaguelogos/soccer/500/${LGS[l][1]}.png`:'';
+let filtre='ALL';const fermes=new Set();
+const minilogo=t=>logo(t).replace('class="logo"','class="logo mini"').replace('class=logo','class="logo mini"');
+const fleche='<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#3ddc84" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+function basculer(l){fermes.has(l)?fermes.delete(l):fermes.add(l);list(1)}
+function toutOuvrir(){const g=Object.keys(LGS);if(fermes.size)fermes.clear();else g.forEach(l=>fermes.add(l));list(1)}
+function list(garder){
+ const ordre=Object.keys(LGS);const brut=D[jour]||[];
+ cur=brut.slice().sort((x,y)=>(ordre.indexOf(x.lg)-ordre.indexOf(y.lg))||((x.t||'').localeCompare(y.t||'')));
+ const ligues=ordre.filter(l=>cur.some(e=>e.lg==l));
+ if(filtre!='ALL'&&!ligues.includes(filtre))filtre='ALL';
+ const puces=`<div class="chips"><button class="chip" aria-pressed="${filtre=='ALL'}" onclick="filtre='ALL';list(1)">ALL</button>`+ligues.map(l=>`<button class="chip" aria-pressed="${filtre==l}" title="${l}" onclick="filtre='${l}';list(1)">${lgLogo(l)?`<img alt="${l}" src="${lgLogo(l)}" onerror="this.replaceWith('${l.split(' ')[0]}')">`:l.split(' ')[0]}</button>`).join('')+'</div>';
+ const groupes=ligues.filter(l=>filtre=='ALL'||filtre==l).map(l=>{
+  const lignes=cur.map((e,k)=>e.lg==l?`<button class="mrow" onclick="show(${k})"><div><div class="tl">${minilogo(e.h)}${nm(e.h)}</div><div class="tl">${minilogo(e.a)}${nm(e.a)}</div></div><div class="mr">${fleche}<span>${e.t||''}</span></div></button>`:'').join('');
+  const n=cur.filter(e=>e.lg==l).length,ouvert=!fermes.has(l);
+  return `<button class="lgh" aria-expanded="${ouvert}" onclick="basculer('${l}')">${lgLogo(l)?`<img alt="" src="${lgLogo(l)}" onerror="this.remove()">`:''}<span class="lt"><b>${l}</b><small>${LGS[l][0]}</small></span><span class="badge">${n}</span><span class="chev"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f4f4f6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></span></button>${ouvert?lignes:''}`}).join('');
+ app.innerHTML=`<header><h1>Coup d’envoi</h1></header>`+calendrier()+(cur.length?puces+`<div class="pophead"><h2>Compétitions</h2><button onclick="toutOuvrir()">${fermes.size?'Tout ouvrir':'Tout fermer'}</button></div>`+groupes:`<div class="card">Aucun match chargé pour cette date.</div>`)+foot;
+ if(!garder)scrollTo(0,0)}
 function simple(e){const o=e.fav=='-'?'':`<div class="card"><h3>Cote du favori</h3><p>Victoire ${nm(e.fav=='H'?e.h:e.a)} : <b>${(e.us>0?1+e.us/100:1+100/-e.us).toFixed(2)}</b><br>Ligne plus/moins de buts : ${e.ou}</p></div>`;
  app.innerHTML=`<button class="back" onclick="list()">Retour aux matchs</button><p class="mut" style="margin-top:12px">${e.lg}</p><div class="card">${duel(e.h,e.a,e.t)}</div>${o}<div class="card clair"><h3>Statistiques</h3><p>Forme, BTTS et comparatif ne sont pas encore chargés pour ce championnat.</p></div>${foot}`;scrollTo(0,0)}
 function fiche(e){const{h,a,s}=e,S=s.h,T=s.a,P=s.p,c=e.cotes||{},z=v=>v==null?'n.d.':v;
