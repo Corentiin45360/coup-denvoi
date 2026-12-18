@@ -1,6 +1,6 @@
 """Télécharge calendrier, résultats, tirs et cotes (football-data.co.uk)
 et écrit data.json pour index.html. Aucune API, juste des fichiers CSV publics."""
-import csv, io, json, math, urllib.request
+import csv, io, json, math, re, urllib.request
 from datetime import datetime, date, timedelta
 from zoneinfo import ZoneInfo
 
@@ -133,9 +133,201 @@ def construire(texte_calendrier, saisons, aujourdhui):
         sortie.append(e)
     return sorted(sortie, key=lambda e: (e["date"], e["t"]))
 
+# ---------- Saudi Pro League (saudimatches.com, pages HTML) ----------
+import re, time
+from html.parser import HTMLParser
+
+SAUDI = "https://saudimatches.com/saudi-pro-league/"
+DATE_RE = re.compile(r"^[A-Za-z]+, \d{1,2} [A-Za-z]+ \d{4}$")
+MATCH_RE = re.compile(
+    r"^(?P<h>.+?)(?P<sc>\d+\s*[–-]\s*\d+|\d{1,2}:\d{2})"
+    r"(?:Finished|Scheduled|Postponed|Cancelled|Suspended|Live|FT|AET|Pen)?"
+    r"(?P<a>.+?)\s*Round\s*(?P<r>\d+)\s*$")
+
+class PageSaudi(HTMLParser):
+    """Extrait, pour chaque lien de match, ses textes et ses logos, et les dates de la page."""
+    def __init__(self):
+        super().__init__()
+        self.items, self.jour, self.cur, self.skip = [], None, None, False
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag in ("script", "style"):
+            self.skip = True
+        elif tag == "a" and "/matches/" in a.get("href", ""):
+            self.cur = {"jour": self.jour, "t": [], "img": []}
+        elif tag == "img" and self.cur is not None and "/football/teams/" in a.get("src", ""):
+            self.cur["img"].append(a["src"])
+
+    def handle_endtag(self, tag):
+        if tag in ("script", "style"):
+            self.skip = False
+        elif tag == "a" and self.cur is not None:
+            self.items.append(self.cur)
+            self.cur = None
+
+    def handle_data(self, data):
+        txt = " ".join(data.split())
+        if self.skip or not txt:
+            return
+        if self.cur is not None:
+            self.cur["t"].append(txt)
+        elif DATE_RE.match(txt):
+            try:
+                self.jour = datetime.strptime(txt, "%A, %d %B %Y").date()
+            except ValueError:
+                self.jour = None
+
+def lire_page_saudi(html):
+    p = PageSaudi()
+    p.feed(html)
+    out = []
+    for it in p.items:
+        m = MATCH_RE.match("".join(it["t"]).strip())
+        if not m or not it["jour"]:
+            continue
+        sc = m["sc"]
+        e = {"d": it["jour"], "h": m["h"].strip(), "a": m["a"].strip(), "round": int(m["r"]),
+             "lh": it["img"][0] if len(it["img"]) > 0 else None,
+             "la": it["img"][1] if len(it["img"]) > 1 else None}
+        if ":" in sc:
+            e["heure"] = sc
+        else:
+            x, y = re.split(r"\s*[–-]\s*", sc)
+            e["fh"], e["fa"] = int(x), int(y)
+        out.append(e)
+    return out
+
+def pages_saudi(chemin, fin=None, max_pages=10):
+    """Télécharge les pages successives (50 matchs chacune) jusqu'à la dernière ou jusqu'à la date `fin`."""
+    tout = []
+    for n in range(1, max_pages + 1):
+        html = telecharger(f"{SAUDI}{chemin}/" + (f"?page={n}" if n > 1 else ""))
+        lignes = lire_page_saudi(html)
+        tout += lignes
+        suite = f"page={n + 1}" in html
+        if not lignes or not suite or (fin and lignes[-1]["d"] > fin):
+            break
+        time.sleep(1)
+    return tout
+
+def saudi(aujourdhui):
+    fin = aujourdhui + timedelta(days=JOURS_AVANT)
+    res = pages_saudi("results")
+    played = sorted(((r["d"], {"HomeTeam": r["h"], "AwayTeam": r["a"]}, r["fh"], r["fa"]) for r in res if "fh" in r),
+                    key=lambda x: x[0])
+    sortie = []
+    for f in pages_saudi("fixtures", fin):
+        if "heure" not in f or not (aujourdhui <= f["d"] <= fin):
+            continue
+        h, a = f["h"], f["a"]
+        dt = datetime.combine(f["d"], datetime.strptime(f["heure"], "%H:%M").time(), ZoneInfo("Asia/Riyadh"))
+        paris_dt = dt.astimezone(ZoneInfo("Europe/Paris"))
+        e = {"date": paris_dt.date().isoformat(), "t": paris_dt.strftime("%H:%M"), "lg": "Saudi Pro League",
+             "h": h, "a": a, "cotes": {}, "lh": f["lh"], "la": f["la"]}
+        th, ta = matchs_equipe(played, h), matchs_equipe(played, a)
+        if th and ta:
+            sh, sa = stats(th, True), stats(ta, False)
+            e["s"] = {"h": sh, "a": sa, "p": modele(sh, sa)}
+        sortie.append(e)
+    return sortie
+
 def saison_code(d):
     debut = d.year if d.month >= 7 else d.year - 1
     return f"{debut % 100:02d}{(debut + 1) % 100:02d}"
+
+
+# ---------------------------------------------------------------------------
+# Cornerflick (données ouvertes, licence CC BY 4.0, "Data by Cornerflick - cornerflick.com")
+# Sert aux championnats absents de football-data.co.uk. Pour en ajouter un autre
+# (ex. la Ligue des champions en janvier), ajouter une ligne ici : slug -> nom affiché.
+CORNERFLICK = {"saudi-pro-league": "Saudi Pro League"}
+CF_BASE = "https://cornerflick.com/football/leagues/"
+# fuseau supposé des heures affichées par Cornerflick (à vérifier au premier lancement)
+CF_FUSEAU = "UTC"
+
+def slugifier(nom):
+    return re.sub(r"[^a-z0-9]+", "-", nom.lower()).strip("-")
+
+def cle(row, inclut, exclut=("id", "url", "slug", "logo", "link")):
+    for k in row:
+        kl = k.lower()
+        if any(i in kl for i in inclut) and not any(e in kl for e in exclut):
+            return k
+
+def resultats_cornerflick(texte):
+    """CSV de la saison -> lignes au format football-data (HomeTeam, AwayTeam, FTHG, FTAG, Date)."""
+    lignes = list(csv.DictReader(io.StringIO(texte)))
+    if lignes:
+        print("Cornerflick, colonnes :", list(lignes[0].keys()))
+    sortie = []
+    for r in lignes:
+        kd = cle(r, ("date",))
+        kh = cle(r, ("home",), ("id", "url", "slug", "logo", "link", "score", "goal"))
+        ka = cle(r, ("away",), ("id", "url", "slug", "logo", "link", "score", "goal"))
+        if not (kd and kh and ka):
+            continue
+        fh = fa = None
+        for k in r:
+            kl = k.lower()
+            if "home" in kl and ("score" in kl or "goal" in kl) and r[k] not in ("", None):
+                fh = r[k]
+            if "away" in kl and ("score" in kl or "goal" in kl) and r[k] not in ("", None):
+                fa = r[k]
+        if fh is None or fa is None:
+            ks = cle(r, ("score", "result"))
+            m = re.search(r"(\d+)\s*[–\-:]\s*(\d+)", r.get(ks, "") or "") if ks else None
+            if not m:
+                continue
+            fh, fa = m.group(1), m.group(2)
+        d = (r[kd] or "")[:10]
+        try:
+            d = datetime.strptime(d, "%Y-%m-%d").strftime("%d/%m/%Y")
+        except ValueError:
+            continue
+        sortie.append({"Date": d, "HomeTeam": r[kh].strip(), "AwayTeam": r[ka].strip(),
+                       "FTHG": str(fh), "FTAG": str(fa)})
+    return sortie
+
+def prochains_cornerflick(html, slug, equipes, debut, fin):
+    """Matchs à venir lus sur la page du championnat (liens /matches/<a>-vs-<b>-<slug>-<date>)."""
+    noms = {slugifier(e): e for e in equipes}
+    motif = re.compile(r'href="(?:https://cornerflick\.com)?/football/' + re.escape(slug) +
+                       r'/matches/([a-z0-9\-]+?)-' + re.escape(slug) + r'-(\d{4}-\d{2}-\d{2})"[^>]*>(.*?)</a>', re.S)
+    vus, sortie = set(), []
+    for m in motif.finditer(html):
+        paire, jour_iso, interieur = m.group(1), m.group(2), m.group(3)
+        if "-vs-" not in paire or (jour_iso, paire) in vus:
+            continue
+        vus.add((jour_iso, paire))
+        d = datetime.strptime(jour_iso, "%Y-%m-%d").date()
+        if not (debut <= d <= fin):
+            continue
+        h, a = paire.split("-vs-", 1)
+        heure = re.search(r"(\d{1,2}:\d{2})", re.sub(r"<[^>]+>", " ", interieur))
+        sortie.append((d, heure.group(1).zfill(5) if heure else "",
+                       noms.get(h, h.replace("-", " ").title()), noms.get(a, a.replace("-", " ").title())))
+    return sortie
+
+def heure_paris(d, heure, fuseau):
+    if not heure:
+        return ""
+    dt = datetime.combine(d, datetime.strptime(heure, "%H:%M").time(), ZoneInfo(fuseau))
+    return dt.astimezone(ZoneInfo("Europe/Paris")).strftime("%H:%M")
+
+def construire_cornerflick(slug, nom, csv_texte, html, aujourdhui):
+    played = parties(resultats_cornerflick(csv_texte))
+    equipes = sorted({r["HomeTeam"] for _, r, _, _ in played} | {r["AwayTeam"] for _, r, _, _ in played})
+    sortie = []
+    for d, heure, h, a in prochains_cornerflick(html, slug, equipes, aujourdhui, aujourdhui + timedelta(days=JOURS_AVANT)):
+        e = {"date": d.isoformat(), "t": heure_paris(d, heure, CF_FUSEAU), "lg": nom, "h": h, "a": a,
+             "cotes": {"h": None, "n": None, "a": None, "o25": None}}
+        th, ta = matchs_equipe(played, h), matchs_equipe(played, a)
+        if th and ta:
+            sh, sa = stats(th, True), stats(ta, False)
+            e["s"] = {"h": sh, "a": sa, "p": modele(sh, sa)}
+        sortie.append(e)
+    return sortie
 
 if __name__ == "__main__":
     aujourdhui = datetime.now(ZoneInfo("Europe/Paris")).date()
@@ -147,6 +339,18 @@ if __name__ == "__main__":
         except Exception as err:
             print("Résultats indisponibles", div, err)
     matchs = construire(telecharger(BASE + "fixtures.csv"), saisons, aujourdhui)
+    try:
+        matchs += saudi(aujourdhui)
+    except Exception as err:
+        print("Saudi Pro League indisponible", err)
+    matchs.sort(key=lambda e: (e["date"], e["t"]))
+    for slug, nom in CORNERFLICK.items():
+        try:
+            matchs += construire_cornerflick(slug, nom, telecharger(f"{CF_BASE}{slug}/results/season.csv"),
+                                             telecharger(f"{CF_BASE}{slug}"), aujourdhui)
+        except Exception as err:
+            print("Cornerflick indisponible", slug, err)
+    matchs.sort(key=lambda e: (e["date"], e["t"]))
     with open("data.json", "w", encoding="utf-8") as f:
         json.dump({"maj": datetime.now(ZoneInfo("Europe/Paris")).isoformat(timespec="minutes"),
                    "matchs": matchs}, f, ensure_ascii=False, separators=(",", ":"))
