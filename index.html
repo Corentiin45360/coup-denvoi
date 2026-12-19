@@ -33,12 +33,12 @@ footer{padding:12px 0}
 .day[aria-pressed=true] b{background:none}
 .chips{display:flex;gap:8px;overflow-x:auto;margin:0 0 14px;padding-bottom:4px}
 .chip{flex:none;min-width:52px;height:52px;border-radius:14px;border:2px solid transparent;background:#1a1b20;color:#f4f4f6;font:700 13px Figtree,sans-serif;cursor:pointer;display:grid;place-items:center;padding:0 10px}
-.chip img{width:30px;height:30px;object-fit:contain}
+.chip img{width:34px;height:34px;object-fit:contain;background:#fff;border-radius:9px;padding:3px}
 .chip[aria-pressed=true]{border-color:#3ddc84;background:#12261d}
 .pophead{display:flex;justify-content:space-between;align-items:center;margin:6px 0 12px}
 .pophead h2{font-size:26px}.pophead button{background:none;border:0;color:#9a9aa6;font:600 14px Figtree,sans-serif;cursor:pointer}
 .lgh{display:flex;align-items:center;gap:12px;width:100%;background:#1a1b20;border:0;border-radius:18px;padding:12px 14px;color:inherit;font:inherit;text-align:left;cursor:pointer;margin-top:6px}
-.lgh img{width:34px;height:34px;object-fit:contain}.lgh .lt{flex:1}.lgh b{display:block;font:700 20px 'Barlow Condensed',sans-serif}.lgh small{color:#9a9aa6}
+.lgh img{width:36px;height:36px;object-fit:contain;background:#fff;border-radius:10px;padding:3px}.lgh .lt{flex:1}.lgh b{display:block;font:700 20px 'Barlow Condensed',sans-serif}.lgh small{color:#9a9aa6}
 .badge{background:#2a2b31;border-radius:10px;padding:4px 10px;font-weight:700}
 .chev{width:34px;height:34px;border-radius:50%;background:#2a2b31;display:grid;place-items:center;transition:transform .2s}
 .lgh[aria-expanded=false] .chev{transform:rotate(180deg)}
@@ -48,6 +48,9 @@ footer{padding:12px 0}
 .mini{width:30px;height:30px;padding:3px;font-size:10px}
 .mr{display:flex;flex-direction:column;align-items:flex-end;gap:10px;color:#9a9aa6;font-weight:600}
 .go{color:#3ddc84}
+.mrow .logo{flex:none}
+.chip img,.lgh img{background:#fff;border-radius:9px;padding:3px}
+.chip img{width:34px;height:34px}.lgh img{width:38px;height:38px}
 </style></head><body><main id="app"></main>
 <script>
 const N={LUG:'Lugano',RSB:'Étoile Rouge',HAJ:'Hajduk Split',AJA:'Ajax',GEN:'La Gantoise',AGF:'AGF Aarhus',EGN:'Egnatia',MID:'Midtjylland',KUP:'KuPS',TRA:'Trabzonspor',MJA:'Mjällby',INT:'Inter d’Escaldes',PAN:'Panathinaïkos',BOR:'Borac',CSK:'CSKA Sofia',MON:'Monaco',RIG:'Riga',KAI:'Kaïrat',CRA:'U. Craiova',GET:'Getafe',ATA:'Atalanta',PAF:'Pafos',BHA:'Brighton',KAU:'Kauno Žalgiris',COP:'Copenhague',BRA:'Braga',TWE:'Twente',THU:'Thoune',HEA:'Hearts',NOR:'Nordsjælland',STV:'Saint-Trond',IBE:'Iberia 1999',FRE:'Fribourg',JAB:'Jablonec',BRN:'Brann',LIN:'Lincoln Red Imps'};
@@ -82,7 +85,9 @@ Object.assign(ID,{"Paris SG":160,"Marseille":176,"Paris FC":6851,"Lyon":167,"Mon
 // Saudi Pro League : identifiants ESPN
 Object.assign(ID,{"Al-Hilal Saudi FC":929,"Al Hilal":929,"Al-Nassr":817,"Al Nassr":817,"Al-Qadisiyah FC":22022,"Al-Qadsiah":22022,"Al-Ahli Jeddah":8346,"Al Ahli":8346,"Al-Ittihad FC":2276,"Al Ittihad":2276,"Al Shabab":793,"NEOM":130899,"Neom SC":130899,"Al Kholood":22028,"Al-Ettifaq":8363,"Al Ettifaq":8363,"Al Diriyah":131746,"Al Khaleej Saihat":21829,"Al Khaleej":21829,"Al-Fayha":21827,"Al Fayha":21827,"Al-Faisaly FC":21446,"Al Faisaly":21446,"Al-Hazm":21964,"Al Hazem":21964,"Al Riyadh":21965,"Al Taawon":18459,"Al Taawoun":18459,"Al-Fateh":13033,"Al Fateh":13033,"Abha":21833});
 const nm=t=>N[t]||t;
-const logo=t=>!ID[t]?`<span class=logo>${nm(t).replace(/[^A-Za-zÀ-ÿ]/g,'').slice(0,3).toUpperCase()}</span>`:`<img class="logo" alt="" src="https://a.espncdn.com/i/teamlogos/soccer/500/${ID[t]}.png" onerror="this.outerHTML='<span class=logo>${t}</span>'">`;
+const ini=t=>nm(t).replace(/[^A-Za-zÀ-ÿ]/g,'').slice(0,3).toUpperCase();
+function lf(el,txt){const s=document.createElement('span');s.className=el.className;s.textContent=txt;el.replaceWith(s)}
+const logo=(t,c='logo')=>!ID[t]?`<span class="${c}">${ini(t)}</span>`:`<img class="${c}" alt="" src="https://a.espncdn.com/i/teamlogos/soccer/500/${ID[t]}.png" onerror="lf(this,'${ini(t)}')">`;
 const fs=f=>[...f].map(r=>`<i class="${r}">${r}</i>`).join('');
 const side=(t,f)=>`<div>${logo(t)}<div>${nm(t)}</div>${f!=null?fs(f):form(t)}</div>`;
 const duel=(h,a,t,fh,fa)=>`<div class="teams">${side(h,fh)}<div class="hour">${t||''}</div>${side(a,fa)}</div>`;
@@ -103,7 +108,7 @@ let cur=[];
 const LGS={'Premier League':['England',23],'La Liga':['Spain',15],'Bundesliga':['Germany',10],'Serie A':['Italy',12],'Ligue 1':['France',9],'Conference League':['Europe',null],'Süper Lig':['Türkiye',18],'Primeira Liga':['Portugal',14],'Saudi Pro League':['Saudi Arabia',2488]};
 const lgLogo=l=>LGS[l]&&LGS[l][1]?`https://a.espncdn.com/i/leaguelogos/soccer/500/${LGS[l][1]}.png`:'';
 let filtre='ALL';const fermes=new Set();
-const minilogo=t=>logo(t).replace('class="logo"','class="logo mini"').replace('class=logo','class="logo mini"');
+const minilogo=t=>logo(t,'logo mini');
 const fleche='<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#3ddc84" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 function basculer(l){fermes.has(l)?fermes.delete(l):fermes.add(l);list(1)}
 function toutOuvrir(){const g=Object.keys(LGS);if(fermes.size)fermes.clear();else g.forEach(l=>fermes.add(l));list(1)}
