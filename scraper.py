@@ -77,6 +77,7 @@ def stats(tous, dom):
         "o25": pct(tous, lambda g: g["f"] + g["c"] > 2),
         "cs": pct(tous, lambda g: g["c"] == 0),
         "n": len(tous),
+        "jeux": [[g["r"], g["f"], g["c"], int(g["dom"])] for g in tous],
     }
 
 def poisson(l, k):
