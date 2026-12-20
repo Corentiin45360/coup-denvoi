@@ -188,7 +188,7 @@ function fiche(e){
  <div class="dk">Forme et tendances</div>${carte(e.h,H,true)}${carte(e.a,A,false)}
  <div class="dk">Buts et les deux équipes marquent</div>
  <div class="dc">${barre('Plus de 1,5 buts',x=>x.f+x.c>1)}${barre('Plus de 2,5 buts',x=>x.f+x.c>2)}${barre('Plus de 3,5 buts',x=>x.f+x.c>3)}${barre('Les deux équipes marquent',x=>x.f>0&&x.c>0)}
- <div class="leg"><span>10 derniers matchs de ${e.lg}. Le trait marque la moitié.</span></div></div>${foot}`;
+ <div class="leg"><span>${Math.min(10,Math.max(H.length,A.length))} derniers matchs de ${e.lg}. Le trait marque la moitié.</span></div></div>${foot}`;
  scrollTo(0,0)}
 function tab(k){document.querySelectorAll('.pane').forEach((e,i)=>e.hidden=i!=k);document.querySelectorAll('.tab').forEach((e,i)=>e.setAttribute('aria-selected',i==k))}
 function show(k){const e=cur[k];if(!e.conf&&!e.s)return simple(e);return fiche(e);
