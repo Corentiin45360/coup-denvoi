@@ -180,11 +180,6 @@ function fiche(e){
   <div class="when">${lj} ${e.t||''}</div>
   <div class="r2"><div><h2>${nm(e.h)}</h2><div class="vs">v ${nm(e.a)}</div></div><div class="lg2">${logo(e.h)}${logo(e.a)}</div></div>
  </div>
- <div class="dc info">
-  <div><span>BUTS MARQUÉS / MATCH</span><b>${ih} ${moy(H,'f')} · ${ia} ${moy(A,'f')}</b></div>
-  <div><span>5 DERNIERS</span><b>${ih} ${sq(H)} ${ia} ${sq(A)}</b></div>
-  <div><span>COMPÉTITION</span><b>${e.lg}</b></div>
- </div>
  <div class="dk">Forme et tendances</div>${carte(e.h,H,true)}${carte(e.a,A,false)}
  <div class="dk">Buts et les deux équipes marquent</div>
  <div class="dc">${barre('Plus de 1,5 buts',x=>x.f+x.c>1)}${barre('Plus de 2,5 buts',x=>x.f+x.c>2)}${barre('Plus de 3,5 buts',x=>x.f+x.c>3)}${barre('Les deux équipes marquent',x=>x.f>0&&x.c>0)}
