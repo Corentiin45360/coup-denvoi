@@ -169,7 +169,7 @@ function fiche(e){
  const d=new Date((e.date||jour)+'T12:00:00');
  const abr=d.toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'}).replace(/\./g,'').toUpperCase();
  const lj=d.toLocaleDateString('fr-FR',{weekday:'long'}).toUpperCase();
- const carte=(t,G,dom)=>{const l=G.filter(x=>x.dom==dom);return `<div class="fc"><div class="fh">${logo(t)}<b>${nm(t)}</b><span class="sqs">${sq(G)}</span><span class="pts">${pts(G)} PTS</span></div><p>${dom?'À domicile':'À l’extérieur'} cette saison : <b>${bil(l)}</b>, marque <b>${moy(l,'f')}</b>, encaisse <b>${moy(l,'c')}</b></p></div>`};
+ const carte=(t,G,dom)=>{const l=G.filter(x=>x.dom==dom);return `<div class="fc"><div class="fh">${logo(t)}<b>${nm(t)}</b><span class="sqs">${sq(G)}</span><span class="pts">${pts(G)} PTS</span></div><p>${dom?'À domicile':'À l’extérieur'} cette saison : <b>${bil(l)}</b><br>Marque <b>${moy(l,'f')}</b> buts/match, encaisse <b>${moy(l,'c')}</b> buts/match</p></div>`};
  const barre=(lib,fn)=>{const a=der(H,10),b=der(A,10),x=a.filter(fn).length,y=b.filter(fn).length,w=(v,n)=>n?Math.round(100*v/n):0;
   return `<div class="mk"><div class="mkh"><b>${lib}</b><span>${ih} <b>${x}/${a.length}</b> · ${ia} <b>${y}/${b.length}</b></span></div>
   <div class="bl"><small>${ih}</small><div class="bt"><em style="width:${w(x,a.length)}%;background:#e0457b"></em><u></u></div></div>
