@@ -170,10 +170,12 @@ function fiche(e){
  const abr=d.toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'}).replace(/\./g,'').toUpperCase();
  const lj=d.toLocaleDateString('fr-FR',{weekday:'long'}).toUpperCase();
  const carte=(t,G,dom)=>{const l=G.filter(x=>x.dom==dom);return `<div class="fc"><div class="fh">${logo(t)}<b>${nm(t)}</b><span class="sqs">${sq(G)}</span><span class="pts">${pts(G)} PTS</span></div><p>${dom?'À domicile':'À l’extérieur'} cette saison : <b>${bil(l)}</b><br>Marque <b>${moy(l,'f')}</b> buts/match, encaisse <b>${moy(l,'c')}</b> buts/match</p></div>`};
+ const vif=c=>{if(c[0]=='#'&&c.length==7){const n=parseInt(c.slice(1),16),R=n>>16,G=n>>8&255,B=n&255,l=(.299*R+.587*G+.114*B)/255,t=l<.25?.55:l<.42?.35:0,m=v=>Math.round(v+(255-v)*t);return t?`rgb(${m(R)},${m(G)},${m(B)})`:c}return c.replace(/\d+%\)$/,'52%)')};
+ const [d1,d2]=coul(nm(e.a)),k1=vif(c1),k2=vif(d1),g1=`linear-gradient(90deg,${vif(c1)},${vif(c2)})`,g2=`linear-gradient(90deg,${vif(d1)},${vif(d2)})`;
  const barre=(lib,fn)=>{const a=der(H,10),b=der(A,10),x=a.filter(fn).length,y=b.filter(fn).length,w=(v,n)=>n?Math.round(100*v/n):0;
   return `<div class="mk"><div class="mkh"><b>${lib}</b><span>${ih} <b>${x}/${a.length}</b> · ${ia} <b>${y}/${b.length}</b></span></div>
-  <div class="bl"><small>${ih}</small><div class="bt"><em style="width:${w(x,a.length)}%;background:#e0457b"></em><u></u></div></div>
-  <div class="bl"><small>${ia}</small><div class="bt"><em style="width:${w(y,b.length)}%;background:#f0d48a"></em><u></u></div></div></div>`};
+  <div class="bl"><small style="color:${k1}">${ih}</small><div class="bt"><em style="width:${w(x,a.length)}%;background:${g1}"></em><u></u></div></div>
+  <div class="bl"><small style="color:${k2}">${ia}</small><div class="bt"><em style="width:${w(y,b.length)}%;background:${g2}"></em><u></u></div></div></div>`};
  app.innerHTML=`<button class="back" onclick="list()">Retour aux matchs</button>
  <div class="hero${sb?' sb':''}" style="background:linear-gradient(135deg,${c1},${c2})">
   <div class="top"><span class="pill">${lgLogo(e.lg)?`<img alt="" src="${lgLogo(e.lg)}" onerror="lgf(this)">`:''}${abr} · ${e.lg.toUpperCase()}</span></div>
