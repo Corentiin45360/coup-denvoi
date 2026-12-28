@@ -1,0 +1,122 @@
+"""Données joueurs (xG, xA, minutes, penalties) pour l'onglet Lineup -> joueurs.json
+Source : pages publiques d'Understat (5 grands championnats seulement). Une seule requête
+par championnat et par jour, pas d'API. Merci de créditer Understat quand tu publies."""
+import difflib, json, re, time, unicodedata, urllib.request
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+CODES = {"Premier League": "EPL", "La Liga": "La_liga", "Bundesliga": "Bundesliga",
+         "Serie A": "Serie_A", "Ligue 1": "Ligue_1"}
+BASE = "https://understat.com/league/"
+# noms football-data.co.uk -> noms Understat (ceux qui diffèrent trop pour être devinés)
+ALIAS = {"man city": "manchester city", "man united": "manchester united", "newcastle": "newcastle united",
+         "nott m forest": "nottingham forest", "wolves": "wolverhampton wanderers", "ath madrid": "atletico madrid",
+         "ath bilbao": "athletic club", "sociedad": "real sociedad", "betis": "real betis",
+         "vallecano": "rayo vallecano", "celta": "celta vigo", "la coruna": "deportivo la coruna",
+         "santander": "racing santander", "ein frankfurt": "eintracht frankfurt", "m gladbach": "borussia m gladbach",
+         "dortmund": "borussia dortmund", "leverkusen": "bayer leverkusen", "fc koln": "fc cologne",
+         "stuttgart": "vfb stuttgart", "leipzig": "rasenballsport leipzig", "milan": "ac milan",
+         "paris sg": "paris saint germain", "hamburg": "hamburger sv", "mainz": "mainz 05",
+         "union berlin": "union berlin", "bremen": "werder bremen", "augsburg": "augsburg"}
+
+def telecharger(url):
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (projet perso coup-denvoi)"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return r.read().decode("utf-8", "replace")
+
+def reparer(txt):
+    if "Ã" in txt or "Ä" in txt:
+        try:
+            return txt.encode("latin-1").decode("utf-8")
+        except (UnicodeEncodeError, UnicodeDecodeError):
+            pass
+    return txt
+
+def extraire(html, nom):
+    """Understat range ses données dans la page : var nom = JSON.parse('\\x7B...')."""
+    m = re.search(r"var\s+" + nom + r"\s*=\s*JSON\.parse\('(.*?)'\)", html, re.S)
+    if not m:
+        return None
+    brut = m.group(1).encode("utf-8").decode("unicode_escape")
+    try:
+        return json.loads(brut)
+    except ValueError:
+        return json.loads(brut.encode("latin-1").decode("utf-8"))
+
+def norm(s):
+    s = unicodedata.normalize("NFD", reparer(s)).encode("ascii", "ignore").decode().lower()
+    return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9]+", " ", s)).strip()
+
+def trouver(nom_fd, titres):
+    cible = ALIAS.get(norm(nom_fd), norm(nom_fd))
+    par_norm = {norm(t): t for t in titres}
+    if cible in par_norm:
+        return par_norm[cible]
+    for n, t in par_norm.items():
+        if cible in n or n in cible:
+            return t
+    proche = difflib.get_close_matches(cible, list(par_norm), 1, 0.6)
+    return par_norm[proche[0]] if proche else None
+
+def poste(p):
+    t = (p or "").split()
+    return {"GK": "G", "D": "D", "M": "M", "F": "F"}.get(t[0], "?") if t else "?"
+
+def equipe(titre, teams, players):
+    hist = teams.get("history", [])
+    n = len(hist)
+    mine = [p for p in players if titre in p.get("team_title", "").split(",")]
+    joueurs = []
+    for p in sorted(mine, key=lambda p: -int(p["time"]))[:14]:
+        g, xg = int(p["goals"]), float(p["xG"])
+        npg, npxg = int(p.get("npg", g)), float(p.get("npxG", xg))
+        pm = g - npg                          # penalties marqués (exact)
+        pt = max(pm, round((xg - npxg) / 0.76))  # penalties tirés (estimation : un penalty vaut 0,76 xG)
+        joueurs.append({"n": reparer(p["player_name"]), "p": poste(p.get("position")), "j": int(p["games"]),
+                        "min": int(p["time"]), "b": g, "xg": round(xg, 2), "xa": round(float(p["xA"]), 2),
+                        "tirs": int(p["shots"]), "pc": int(p["key_passes"]), "pm": pm, "pt": pt})
+    return {"u": titre, "n": n,
+            "xg": round(sum(float(h["xG"]) for h in hist) / n, 2) if n else None,
+            "xga": round(sum(float(h["xGA"]) for h in hist) / n, 2) if n else None,
+            "joueurs": joueurs}
+
+def construire(data, pages):
+    """pages : {championnat: (teamsData, playersData)} -> {nom football-data: fiche}"""
+    voulus = {}
+    for e in data["matchs"]:
+        if e["lg"] in pages:
+            voulus.setdefault(e["lg"], set()).update((e["h"], e["a"]))
+    sortie = {}
+    for lg, noms in voulus.items():
+        teams, players = pages[lg]
+        liste = list(teams.values()) if isinstance(teams, dict) else teams
+        par_titre = {t["title"]: t for t in liste}
+        for fd in noms:
+            titre = trouver(fd, par_titre)
+            if titre:
+                sortie[fd] = equipe(titre, par_titre[titre], players)
+            else:
+                print("équipe non trouvée :", lg, fd)
+    return sortie
+
+if __name__ == "__main__":
+    now = datetime.now(ZoneInfo("Europe/Paris"))
+    annee = now.year if now.month >= 7 else now.year - 1
+    data = json.load(open("data.json", encoding="utf-8"))
+    pages = {}
+    for lg in sorted({e["lg"] for e in data["matchs"] if e["lg"] in CODES}):
+        try:
+            html = telecharger(f"{BASE}{CODES[lg]}/{annee}")
+            teams, players = extraire(html, "teamsData"), extraire(html, "playersData")
+            if teams and players:
+                pages[lg] = (teams, players)
+            else:
+                print("format inattendu pour", lg)
+        except Exception as err:
+            print("Understat indisponible", lg, err)
+        time.sleep(3)
+    sortie = construire(data, pages)
+    with open("joueurs.json", "w", encoding="utf-8") as f:
+        json.dump({"maj": now.isoformat(timespec="minutes"), "source": "Understat", "equipes": sortie},
+                  f, ensure_ascii=False, separators=(",", ":"))
+    print(len(sortie), "équipes écrites")
