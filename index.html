@@ -76,6 +76,14 @@ footer{padding:12px 0}
 .bt{position:relative;flex:1;height:14px;border-radius:9px;background:#2a2547;overflow:hidden}.bt em{display:block;height:100%;border-radius:9px}
 .bt u{position:absolute;left:50%;top:0;bottom:0;width:2px;background:#fff;opacity:.7}
 .leg{display:flex;justify-content:space-between;color:#8c88b8;font-size:11.5px;margin-top:6px}
+.tabs{display:flex;gap:8px;margin:14px 0}
+.ch{display:inline-flex;gap:6px;align-items:center;background:#1a1b20;border-radius:10px;padding:5px 9px;margin:3px 4px 3px 0;font-weight:600;font-size:12px}
+.ch i{font-style:normal;color:#3ddc84;font-weight:800;font-size:10px}.ch small{color:#9a9aa6}
+.jt{width:100%;border-collapse:collapse;font-size:12px;margin-top:4px}
+.jt th{color:#9a9aa6;font-weight:700;text-align:right;padding:4px 0}.jt td{padding:7px 0;border-top:1px solid #26262e;text-align:right}
+.jt th:first-child,.jt td:first-child{text-align:left;font-weight:700}
+.xgl{display:flex;justify-content:space-between;gap:10px;margin:6px 0;font-size:13px}.xgl b{font-size:15px}
+.sub{color:#9a9aa6;font-size:11px;letter-spacing:.12em;font-weight:800;text-transform:uppercase;margin:14px 0 4px}
 </style></head><body><main id="app"></main>
 <script>
 const N={LUG:'Lugano',RSB:'Étoile Rouge',HAJ:'Hajduk Split',AJA:'Ajax',GEN:'La Gantoise',AGF:'AGF Aarhus',EGN:'Egnatia',MID:'Midtjylland',KUP:'KuPS',TRA:'Trabzonspor',MJA:'Mjällby',INT:'Inter d’Escaldes',PAN:'Panathinaïkos',BOR:'Borac',CSK:'CSKA Sofia',MON:'Monaco',RIG:'Riga',KAI:'Kaïrat',CRA:'U. Craiova',GET:'Getafe',ATA:'Atalanta',PAF:'Pafos',BHA:'Brighton',KAU:'Kauno Žalgiris',COP:'Copenhague',BRA:'Braga',TWE:'Twente',THU:'Thoune',HEA:'Hearts',NOR:'Nordsjælland',STV:'Saint-Trond',IBE:'Iberia 1999',FRE:'Fribourg',JAB:'Jablonec',BRN:'Brann',LIN:'Lincoln Red Imps'};
@@ -182,11 +190,33 @@ function fiche(e){
   <div class="when">${lj} ${e.t||''}</div>
   <div class="r2"><div><h2>${nm(e.h)}</h2><div class="vs">v ${nm(e.a)}</div></div><div class="lg2">${logo(e.h)}${logo(e.a)}</div></div>
  </div>
+ <div class="tabs"><button class="tab" onclick="tab(0)">Stats</button><button class="tab" onclick="tab(1)">xG</button></div>
+ <section class="pane">
  <div class="dk">Forme et tendances</div>${carte(e.h,H,true)}${carte(e.a,A,false)}
  <div class="dk">Buts et les deux équipes marquent</div>
  <div class="dc">${barre('Plus de 1,5 buts',x=>x.f+x.c>1)}${barre('Plus de 2,5 buts',x=>x.f+x.c>2)}${barre('Plus de 3,5 buts',x=>x.f+x.c>3)}${barre('Les deux équipes marquent',x=>x.f>0&&x.c>0)}
- <div class="leg"><span>${Math.min(10,Math.max(H.length,A.length))} derniers matchs de ${e.lg}. Le trait marque la moitié.</span></div></div>${foot}`;
- scrollTo(0,0)}
+ <div class="leg"><span>${Math.min(10,Math.max(H.length,A.length))} derniers matchs de ${e.lg}. Le trait marque la moitié.</span></div></div></section><section class="pane">${lineup(e)}</section>${foot}`;
+ tab(0);scrollTo(0,0)}
+let JOU=null;
+function lineup(e){
+ if(!JOU||!JOU.equipes)return `<div class="card">Les données joueurs arrivent après la prochaine mise à jour automatique (lance « Run workflow » dans l’onglet Actions de GitHub).</div>`;
+ const f=(v,n=2)=>v==null||isNaN(v)?'n.d.':Number(v).toFixed(n).replace('.',','),ord={G:0,D:1,M:2,F:3},nom={G:'GAR',D:'DÉF',M:'MIL',F:'ATT'};
+ const bloc=t=>{const d=JOU.equipes[t];
+  if(!d)return `<div class="fc"><div class="fh">${logo(t)}<b>${nm(t)}</b></div><p>Pas de données joueurs pour cette équipe (source limitée aux 5 grands championnats).</p></div>`;
+  const j=d.joueurs,xi=j.slice(0,11).sort((a,b)=>(ord[a.p]??4)-(ord[b.p]??4)),
+   off=j.slice().sort((a,b)=>b.xg-a.xg).filter(p=>p.xg>0).slice(0,5),xa=j.slice().sort((a,b)=>b.xa-a.xa).filter(p=>p.xa>0).slice(0,4),pen=j.filter(p=>p.pt>0).sort((a,b)=>b.pt-a.pt).slice(0,3),
+   p90=(v,p)=>p.min?v*90/p.min:null;
+  return `<div class="fc"><div class="fh">${logo(t)}<b>${nm(t)}</b></div>
+   <div class="sub">xG de l’équipe (saison, ${d.n} matchs)</div>
+   <div class="xgl"><span>xG créés / match <b>${f(d.xg)}</b></span><span>xG concédés / match <b>${f(d.xga)}</b></span></div>
+   <div class="sub">xG individuels</div>
+   <table class="jt"><tr><th>Joueur</th><th>Buts</th><th>xG</th><th>xG/90</th><th>xA</th><th>Tirs/90</th></tr>${off.map(p=>`<tr><td>${p.n}</td><td>${p.b}</td><td>${f(p.xg,1)}</td><td>${f(p90(p.xg,p),2)}</td><td>${f(p.xa,1)}</td><td>${f(p90(p.tirs,p),1)}</td></tr>`).join('')}</table>
+   <div class="sub">xA individuels (passes décisives attendues)</div>
+   <table class="jt"><tr><th>Joueur</th><th>xA</th><th>xA/90</th><th>Passes clés</th></tr>${xa.map(p=>`<tr><td>${p.n}</td><td>${f(p.xa,1)}</td><td>${f(p90(p.xa,p),2)}</td><td>${p.pc}</td></tr>`).join('')}</table>
+   <div class="sub">Tireurs de penalty (marqués / tirés*)</div>
+   ${pen.length?pen.map(p=>`<div class="xgl"><span>${p.n}</span><b>${p.pm} / ${p.pt}</b></div>`).join(''):'<p>Aucun penalty tiré cette saison.</p>'}   <div class="sub">Joueurs les plus utilisés (par minutes jouées)</div>
+   <div>${xi.map(p=>`<span class="ch"><i>${nom[p.p]||'—'}</i>${p.n}<small>${p.min}'</small></span>`).join('')}</div></div>`};
+ return bloc(e.h)+bloc(e.a)+`<p class="note">Source : Understat. *Penalties marqués : exacts. Penalties tirés : estimation d’après l’xG des penalties (0,76 par tir), les ratés ne sont pas listés. « Les plus utilisés » = classement par minutes jouées, pas une composition exacte.</p>`}
 function tab(k){document.querySelectorAll('.pane').forEach((e,i)=>e.hidden=i!=k);document.querySelectorAll('.tab').forEach((e,i)=>e.setAttribute('aria-selected',i==k))}
 function show(k){const e=cur[k];if(!e.conf&&!e.s)return simple(e);return fiche(e);
  const[h,a,fav,us,ou]=[e.h,e.a,e.fav,e.us,e.ou],H=games(h),A=games(a),m=model(h,a),p=v=>Math.round(v*100)+' %';
@@ -212,6 +242,7 @@ function show(k){const e=cur[k];if(!e.conf&&!e.s)return simple(e);return fiche(e
  <p class="note">Tirs et tirs cadrés non disponibles.</p></div></section>
  <section class="pane"><div class="card"><h3>Cote du favori</h3><p>${odds}</p></div></section>${foot}`;
  tab(0);scrollTo(0,0)}
+fetch('joueurs.json?'+Date.now()).then(r=>r.json()).then(j=>{JOU=j}).catch(()=>{});
 // fusionne data.json (mis à jour chaque jour par le robot) avec les données écrites à la main
 fetch('data.json?'+Date.now()).then(r=>r.json()).then(j=>{
  const par={};j.matchs.forEach(m=>(par[m.date]=par[m.date]||[]).push(m));
