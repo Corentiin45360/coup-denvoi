@@ -9,7 +9,7 @@ import csv, io
 import faits, joueurs
 
 DIV = {"Premier League": "E0", "La Liga": "SP1", "Bundesliga": "D1", "Serie A": "I1", "Ligue 1": "F1"}
-LIMITE = 70
+LIMITE = 250
 
 def faits_nom(n):
     return str(n).split()[-1].lower()
@@ -33,7 +33,12 @@ if __name__ == "__main__":
     except (OSError, ValueError):
         desig = []
     erreurs, nouveaux = [], 0
-    for lg, div in DIV.items():
+    try:
+        jour = {e["lg"] for e in json.load(open("data.json", encoding="utf-8"))["matchs"]}
+    except (OSError, ValueError, KeyError):
+        jour = set()
+    # d'abord les championnats qui ont un match dans la fenêtre du site
+    for lg, div in sorted(DIV.items(), key=lambda x: x[0] not in jour):
         try:
             html = joueurs.telecharger(f"{joueurs.BASE}{joueurs.CODES[lg]}/{annee}")
             dates = [d for d in (joueurs.extraire(html, "datesData") or []) if d.get("isResult")]
@@ -56,7 +61,7 @@ if __name__ == "__main__":
                     continue
                 if not ref:
                     continue
-                time.sleep(2)
+                time.sleep(1.5)
                 tirs = joueurs.extraire(joueurs.telecharger(f"https://understat.com/match/{d['id']}"), "shotsData") or {}
                 n = sum(1 for c in ("h", "a") for t in tirs.get(c, []) if t.get("situation") == "Penalty")
                 cache[d["id"]] = {"lg": lg, "ref": ref, "pen": n}
