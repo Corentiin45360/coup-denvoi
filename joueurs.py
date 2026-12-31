@@ -24,6 +24,42 @@ def telecharger(url):
     with urllib.request.urlopen(req, timeout=30) as r:
         return r.read().decode("utf-8", "replace")
 
+ENTETES_JSON = {"X-Requested-With": "XMLHttpRequest", "Accept": "application/json, text/javascript, */*; q=0.01"}
+
+def telecharger_json(chemin, referer):
+    """Understat charge maintenant ses données par de petites requêtes JSON (/getLeagueData/...)."""
+    req = urllib.request.Request("https://understat.com/" + chemin, headers={
+        "User-Agent": "Mozilla/5.0 (projet perso coup-denvoi)", "Referer": "https://understat.com/" + referer, **ENTETES_JSON})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        brut = r.read()
+        if r.headers.get("Content-Encoding") == "gzip":
+            import gzip
+            brut = gzip.decompress(brut)
+    return json.loads(brut.decode("utf-8"))
+
+def donnees_ligue(code, annee):
+    """(teams, players, dates) : d'abord l'adresse JSON actuelle, sinon l'ancienne page HTML."""
+    try:
+        d = telecharger_json(f"getLeagueData/{code}/{annee}", f"league/{code}/{annee}")
+        teams, players, dates = d.get("teams"), d.get("players"), d.get("dates")
+        if teams and players:
+            return teams, players, dates or []
+    except Exception as err:
+        print("getLeagueData indisponible", code, err)
+    html = telecharger(f"{BASE}{code}/{annee}")
+    return extraire(html, "teamsData"), extraire(html, "playersData"), extraire(html, "datesData") or []
+
+def tirs_du_match(id_match):
+    """Liste des tirs d'un match : {"h": [...], "a": [...]}."""
+    try:
+        d = telecharger_json(f"getMatchData/{id_match}", f"match/{id_match}")
+        t = d.get("shots") if isinstance(d, dict) else None
+        if t and ("h" in t or "a" in t):
+            return t
+    except Exception as err:
+        print("getMatchData indisponible", id_match, err)
+    return extraire(telecharger(f"https://understat.com/match/{id_match}"), "shotsData") or {}
+
 def reparer(txt):
     if "Ã" in txt or "Ä" in txt:
         try:
@@ -80,15 +116,14 @@ def equipe(titre, teams, players):
             "xga": round(sum(float(h["xGA"]) for h in hist) / n, 2) if n else None,
             "joueurs": joueurs}
 
-def derniers5(titre, annee, nb=5):
-    """Joueurs décisifs sur les nb derniers matchs de championnat (pages Understat : équipe puis matchs)."""
-    page = telecharger(f"https://understat.com/team/{titre.replace(' ', '_')}/{annee}")
-    dates = extraire(page, "datesData") or []
-    joues = sorted([d for d in dates if d.get("isResult")], key=lambda d: d["datetime"])[-nb:]
+def derniers5(titre, annee, dates, nb=5):
+    """Joueurs décisifs sur les nb derniers matchs de championnat de l'équipe."""
+    mes = [d for d in dates if d.get("isResult") and titre in (d["h"]["title"], d["a"]["title"])]
+    joues = sorted(mes, key=lambda d: d["datetime"])[-nb:]
     stat, vus = {}, 0
     for d in joues:
         time.sleep(2)
-        tirs = (extraire(telecharger(f"https://understat.com/match/{d['id']}"), "shotsData") or {}).get(d["side"], [])
+        tirs = tirs_du_match(d["id"]).get("h" if d["h"]["title"] == titre else "a", [])
         vus += 1
         dans = set()
         for t in tirs:
@@ -122,16 +157,16 @@ def construire(data, pages, annee=None):
             voulus.setdefault(e["lg"], set()).update((e["h"], e["a"]))
     sortie = {}
     for lg, noms in voulus.items():
-        teams, players = pages[lg]
+        teams, players, dates = pages[lg]
         liste = list(teams.values()) if isinstance(teams, dict) else teams
         par_titre = {t["title"]: t for t in liste}
         for fd in noms:
             titre = trouver(fd, par_titre)
             if titre:
                 sortie[fd] = equipe(titre, par_titre[titre], players)
-                if annee:
+                if annee and dates:
                     try:
-                        sortie[fd]["d5"] = derniers5(titre, annee)
+                        sortie[fd]["d5"] = derniers5(titre, annee, dates)
                     except Exception as err:
                         print("derniers matchs indisponibles", fd, err)
                         sortie[fd]["d5"] = None
@@ -146,12 +181,11 @@ if __name__ == "__main__":
     pages, erreurs = {}, []
     for lg in sorted({e["lg"] for e in data["matchs"] if e["lg"] in CODES}):
         try:
-            html = telecharger(f"{BASE}{CODES[lg]}/{annee}")
-            teams, players = extraire(html, "teamsData"), extraire(html, "playersData")
+            teams, players, dates = donnees_ligue(CODES[lg], annee)
             if teams and players:
-                pages[lg] = (teams, players)
+                pages[lg] = (teams, players, dates)
             else:
-                erreurs.append(f"{lg} : page lue ({len(html)} caractères) mais données introuvables")
+                erreurs.append(f"{lg} : données Understat introuvables (équipes {bool(teams)}, joueurs {bool(players)})")
         except Exception as err:
             erreurs.append(f"{lg} : {err}")
         time.sleep(3)
