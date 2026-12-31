@@ -19,10 +19,56 @@ def arbitres_fd(div, code):
     return {(r["HomeTeam"], r["AwayTeam"]): r["Referee"].strip() for r in rows
             if r.get("HomeTeam") and (r.get("Referee") or "").strip()}
 
+
+# ---------- Voie 1 : API gratuite football-data.org (clé gratuite dans FOOTBALL_DATA_TOKEN) ----------
+import os, urllib.request
+CODES_API = {"Premier League": "PL", "La Liga": "PD", "Bundesliga": "BL1", "Serie A": "SA", "Ligue 1": "FL1"}
+
+def appel_api(token, chemin):
+    req = urllib.request.Request("https://api.football-data.org/v4/" + chemin,
+                                 headers={"X-Auth-Token": token, "X-Unfold-Goals": "true"})
+    with urllib.request.urlopen(req, timeout=40) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+def via_api(token, annee):
+    """Une requête par championnat : tous les matchs terminés avec arbitre et buts (type PENALTY)."""
+    arb, diag, erreurs = {}, [], []
+    for lg, code in CODES_API.items():
+        try:
+            matchs = appel_api(token, f"competitions/{code}/matches?status=FINISHED&season={annee}").get("matches", [])
+            avec_arb = 0
+            for m in matchs:
+                refs = [r for r in m.get("referees", []) if r.get("type", "REFEREE") == "REFEREE"] or m.get("referees", [])
+                if not refs:
+                    continue
+                avec_arb += 1
+                a = arb.setdefault(lg, {}).setdefault(refs[0]["name"], {"m": 0, "p": 0})
+                a["m"] += 1
+                a["p"] += sum(1 for g in m.get("goals", []) if g.get("type") == "PENALTY")
+            diag.append(f"{lg} : {len(matchs)} matchs terminés, {avec_arb} avec arbitre")
+        except Exception as err:
+            erreurs.append(f"{lg} : {err}")
+        time.sleep(7)  # plan gratuit : 10 requêtes par minute
+    return arb, diag, erreurs
+
 if __name__ == "__main__":
     now = datetime.now(ZoneInfo("Europe/Paris"))
     annee = now.year if now.month >= 7 else now.year - 1
     code = faits.codes_saisons(now.date())[0]
+    jeton = os.environ.get("FOOTBALL_DATA_TOKEN", "").strip()
+    if jeton:
+        arb, diag, erreurs = via_api(jeton, annee)
+        for e in erreurs:
+            print("ERREUR", e)
+        for d in diag:
+            print(d)
+        if arb:
+            with open("penalties.json", "w", encoding="utf-8") as f:
+                json.dump({"maj": now.isoformat(timespec="minutes"), "saison": annee, "source": "football-data.org",
+                           "erreurs": erreurs, "diag": diag, "arbitres": arb}, f, ensure_ascii=False, separators=(",", ":"))
+            print("penalties.json écrit via l'API")
+            raise SystemExit(0)
+        print("API sans résultat : repli sur Understat")
     try:
         ancien = json.load(open("penalties.json", encoding="utf-8"))
         cache = ancien.get("cache", {}) if ancien.get("saison") == annee else {}
