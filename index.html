@@ -152,7 +152,7 @@ const D={
 D['2027-01-01']=[f('Premier League','21:00','Leeds','Everton')];
 const PARTIEL={};
 let cur=[];
-const LGS={'Premier League':['England',23],'La Liga':['Spain',15],'Bundesliga':['Germany',10],'Serie A':['Italy',12],'Ligue 1':['France',9],'Conference League':['Europe',null],'Süper Lig':['Türkiye',18],'Primeira Liga':['Portugal',14],'Saudi Pro League':['Saudi Arabia',2488]};
+const LGS={'Premier League':['England',23],'La Liga':['Spain',15],'Bundesliga':['Germany',10],'Serie A':['Italy',12],'Ligue 1':['France',9],'Conference League':['Europe',null],'Süper Lig':['Türkiye',18],'Primeira Liga':['Portugal',14],};
 function lgf(el,txt){if(el.src.includes('/500-dark/')){el.src=el.src.replace('/500-dark/','/500/');return}if(txt){const s=document.createElement('span');s.textContent=txt;el.replaceWith(s)}else el.remove()}
 const lgLogo=l=>LGS[l]&&LGS[l][1]?`https://a.espncdn.com/i/leaguelogos/soccer/500-dark/${LGS[l][1]}.png`:'';
 let filtre='ALL';const fermes=new Set();
@@ -352,5 +352,5 @@ fetch('arbitres.json?'+Date.now()).then(r=>r.json()).then(j=>{ARBM=j}).catch(()=
 fetch('data.json?'+Date.now()).then(r=>r.json()).then(j=>{
  const par={};j.matchs.forEach(m=>(par[m.date]=par[m.date]||[]).push(m));
  for(const d in par){const ligues=new Set(par[d].map(m=>m.lg));D[d]=(D[d]||[]).filter(m=>!ligues.has(m.lg)).concat(par[d])}
-}).catch(()=>{}).finally(list);
+}).catch(()=>{}).finally(()=>{for(const d in D)D[d]=D[d].filter(m=>m.lg!='Saudi Pro League');list()});
 </script></body></html>

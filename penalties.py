@@ -11,6 +11,9 @@ import faits, joueurs
 DIV = {"Premier League": "E0", "La Liga": "SP1", "Bundesliga": "D1", "Serie A": "I1", "Ligue 1": "F1"}
 LIMITE = 70
 
+def faits_nom(n):
+    return str(n).split()[-1].lower()
+
 def arbitres_fd(div, code):
     rows = csv.DictReader(io.StringIO(faits.telecharger(f"{faits.BASE}mmz4281/{code}/{div}.csv")))
     return {(r["HomeTeam"], r["AwayTeam"]): r["Referee"].strip() for r in rows
@@ -25,6 +28,10 @@ if __name__ == "__main__":
         cache = ancien.get("cache", {}) if ancien.get("saison") == annee else {}
     except (OSError, ValueError):
         cache = {}
+    try:
+        desig = list(json.load(open("arbitres.json", encoding="utf-8")).values())
+    except (OSError, ValueError):
+        desig = []
     erreurs, nouveaux = [], 0
     for lg, div in DIV.items():
         try:
@@ -37,10 +44,16 @@ if __name__ == "__main__":
                 t = joueurs.trouver(fd, titres)
                 if t:
                     inv[t] = fd
+            def arbitre_de(d):
+                return refs.get((inv.get(d["h"]["title"]), inv.get(d["a"]["title"])))
+            # d'abord les matchs des arbitres désignés (arbitres.json), sans limite : on veut leurs chiffres tout de suite
+            dates.sort(key=lambda d: 0 if arbitre_de(d) and any(
+                faits_nom(arbitre_de(d)) == faits_nom(v) for v in desig) else 1)
             for d in dates:
-                if d["id"] in cache or nouveaux >= LIMITE:
+                ref = arbitre_de(d)
+                prio = bool(ref) and any(faits_nom(ref) == faits_nom(v) for v in desig)
+                if d["id"] in cache or (nouveaux >= LIMITE and not prio):
                     continue
-                ref = refs.get((inv.get(d["h"]["title"]), inv.get(d["a"]["title"])))
                 if not ref:
                     continue
                 time.sleep(2)

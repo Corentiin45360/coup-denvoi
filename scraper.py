@@ -276,7 +276,7 @@ def saison_code(d):
 # Cornerflick (données ouvertes, licence CC BY 4.0, "Data by Cornerflick - cornerflick.com")
 # Sert aux championnats absents de football-data.co.uk. Pour en ajouter un autre
 # (ex. la Ligue des champions en janvier), ajouter une ligne ici : slug -> nom affiché.
-CORNERFLICK = {"saudi-pro-league": "Saudi Pro League"}
+CORNERFLICK = {}  # championnats Cornerflick à suivre, ex. {"saudi-pro-league": "Saudi Pro League"}
 CF_BASE = "https://cornerflick.com/football/leagues/"
 # fuseau supposé des heures affichées par Cornerflick (à vérifier au premier lancement)
 CF_FUSEAU = "UTC"
@@ -409,10 +409,7 @@ if __name__ == "__main__":
         except Exception as err:
             print("Résultats indisponibles", div, err)
     matchs = construire(telecharger(BASE + "fixtures.csv"), saisons, aujourdhui)
-    try:
-        matchs += saudi(aujourdhui)
-    except Exception as err:
-        print("Saudi Pro League indisponible", err)
+    # Saudi Pro League retirée du site (voir CORNERFLICK = {} plus haut)
     matchs.sort(key=lambda e: (e["date"], e["t"]))
     for slug, nom in CORNERFLICK.items():
         try:
