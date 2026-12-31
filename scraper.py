@@ -388,10 +388,15 @@ if __name__ == "__main__":
             cf = construire_cornerflick(slug, nom, telecharger(f"{CF_BASE}{slug}/results/season.csv"),
                                         telecharger(f"{CF_BASE}{slug}"), aujourdhui)
             # on garde les deux sources, sans doublon : un match est le même si la date et les noms
-            # (sans voyelles ni « Al ») sont les mêmes ; Cornerflick passe avant l'autre source
-            vus = {(m["date"], squelette(m["h"]), squelette(m["a"])) for m in cf}
-            matchs = cf + [m for m in matchs if m["lg"] != nom or
-                           (m["date"], squelette(m["h"]), squelette(m["a"])) not in vus]
+            # (sans voyelles ni « Al ») sont les mêmes. Pour un doublon, on garde la version qui a
+            # des statistiques (forme, buts), sinon celle de Cornerflick.
+            cle = lambda m: (m["date"], squelette(m["h"]), squelette(m["a"]))
+            choisis = {}
+            for m in cf + [m for m in matchs if m["lg"] == nom]:
+                k = cle(m)
+                if k not in choisis or ("s" in m and "s" not in choisis[k]):
+                    choisis[k] = m
+            matchs = [m for m in matchs if m["lg"] != nom] + list(choisis.values())
         except Exception as err:
             print("Cornerflick indisponible", slug, err)
     matchs.sort(key=lambda e: (e["date"], e["t"]))
