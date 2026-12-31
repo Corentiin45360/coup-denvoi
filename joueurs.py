@@ -38,16 +38,33 @@ def telecharger_json(chemin, referer):
     return json.loads(brut.decode("utf-8"))
 
 def donnees_ligue(code, annee):
-    """(teams, players, dates) : d'abord l'adresse JSON actuelle, sinon l'ancienne page HTML."""
+    """(teams, players, dates) : d'abord l'adresse JSON actuelle, sinon l'ancienne page HTML.
+    En cas d'échec, l'erreur explique ce qui a été reçu."""
+    infos = []
     try:
         d = telecharger_json(f"getLeagueData/{code}/{annee}", f"league/{code}/{annee}")
-        teams, players, dates = d.get("teams"), d.get("players"), d.get("dates")
-        if teams and players:
-            return teams, players, dates or []
+        if isinstance(d, dict):
+            teams = d.get("teams") or d.get("teamsData")
+            players = d.get("players") or d.get("playersData")
+            dates = d.get("dates") or d.get("datesData") or []
+            if teams and players:
+                return teams, players, dates
+            infos.append(f"getLeagueData : réponse reçue, clés {sorted(d)[:8]}")
+        else:
+            infos.append(f"getLeagueData : réponse de type {type(d).__name__}")
+    except urllib.error.HTTPError as err:
+        infos.append(f"getLeagueData : HTTP {err.code}")
     except Exception as err:
-        print("getLeagueData indisponible", code, err)
-    html = telecharger(f"{BASE}{code}/{annee}")
-    return extraire(html, "teamsData"), extraire(html, "playersData"), extraire(html, "datesData") or []
+        infos.append(f"getLeagueData : {err}")
+    try:
+        html = telecharger(f"{BASE}{code}/{annee}")
+        teams, players, dates = extraire(html, "teamsData"), extraire(html, "playersData"), extraire(html, "datesData") or []
+        if teams and players:
+            return teams, players, dates
+        infos.append(f"page HTML : {len(html)} caractères, sans données")
+    except Exception as err:
+        infos.append(f"page HTML : {err}")
+    raise RuntimeError(" ; ".join(infos))
 
 def tirs_du_match(id_match):
     """Liste des tirs d'un match : {"h": [...], "a": [...]}."""
