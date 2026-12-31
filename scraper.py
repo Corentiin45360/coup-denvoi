@@ -243,11 +243,14 @@ def pages_saudi(chemin, fin=None, max_pages=10):
         time.sleep(1)
     return tout
 
+RES = {}  # résultats lus par source (pour retrouver les stats malgré les différences d'orthographe)
+
 def saudi(aujourdhui):
     fin = aujourdhui + timedelta(days=JOURS_AVANT)
     res = pages_saudi("results")
     played = sorted(((r["d"], {"HomeTeam": r["h"], "AwayTeam": r["a"]}, r["fh"], r["fa"]) for r in res if "fh" in r),
                     key=lambda x: x[0])
+    RES["saudi"] = played
     sortie = []
     for f in pages_saudi("fixtures", fin):
         if "heure" not in f or not (aujourdhui <= f["d"] <= fin):
@@ -349,6 +352,7 @@ def heure_paris(d, heure, fuseau):
 
 def construire_cornerflick(slug, nom, csv_texte, html, aujourdhui):
     played = parties(resultats_cornerflick(csv_texte))
+    RES["cf"] = played
     equipes = sorted({r["HomeTeam"] for _, r, _, _ in played} | {r["AwayTeam"] for _, r, _, _ in played})
     sortie = []
     for d, heure, h, a in prochains_cornerflick(html, slug, equipes, aujourdhui, aujourdhui + timedelta(days=JOURS_AVANT)):
@@ -360,6 +364,33 @@ def construire_cornerflick(slug, nom, csv_texte, html, aujourdhui):
             e["s"] = {"h": sh, "a": sa, "p": modele(sh, sa)}
         sortie.append(e)
     return sortie
+
+def completer(matchs, nom):
+    """Calcule les stats manquantes d'un championnat en rapprochant les noms d'équipes (Al Taawon = Al-Taawoun)
+    et en prenant, pour chaque équipe, la source qui a le plus de matchs."""
+    def jeux(equipe):
+        meilleur = []
+        for played in RES.values():
+            p2 = []
+            for d, r, fh, fa in played:
+                r2 = dict(r)
+                if squelette(r["HomeTeam"]) == squelette(equipe):
+                    r2["HomeTeam"] = equipe
+                if squelette(r["AwayTeam"]) == squelette(equipe):
+                    r2["AwayTeam"] = equipe
+                p2.append((d, r2, fh, fa))
+            g = matchs_equipe(p2, equipe)
+            if len(g) > len(meilleur):
+                meilleur = g
+        return meilleur
+    for m in matchs:
+        if m["lg"] == nom and "s" not in m:
+            th, ta = jeux(m["h"]), jeux(m["a"])
+            if th and ta:
+                sh, sa = stats(th, True), stats(ta, False)
+                m["s"] = {"h": sh, "a": sa, "p": modele(sh, sa)}
+            else:
+                print("Pas de statistiques pour", nom, m["h"], "-", m["a"], len(th), len(ta))
 
 def squelette(nom):
     """Nom réduit à ses consonnes, pour reconnaître Al Taawon = Al-Taawoun."""
@@ -397,6 +428,7 @@ if __name__ == "__main__":
                 if k not in choisis or ("s" in m and "s" not in choisis[k]):
                     choisis[k] = m
             matchs = [m for m in matchs if m["lg"] != nom] + list(choisis.values())
+            completer(matchs, nom)
         except Exception as err:
             print("Cornerflick indisponible", slug, err)
     matchs.sort(key=lambda e: (e["date"], e["t"]))
