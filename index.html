@@ -92,6 +92,7 @@ footer{padding:12px 0}
 .ab{height:5px;border-radius:3px;background:#2a2a33;margin-bottom:6px;overflow:hidden}.ab i{display:block;height:100%;background:linear-gradient(90deg,#7c5cff,#3ddc84)}
 .haut{color:#ff6b6b!important}.bas{color:#3ddc84!important}.eg{color:#c9c9d6!important}
 .sel{width:100%;background:#1a1b20;color:#fff;border:1px solid #2b2752;border-radius:12px;padding:10px;font:inherit;margin-bottom:8px}
+.xgl span{display:flex;gap:8px;align-items:baseline}
 .xgl{display:flex;justify-content:space-between;gap:10px;margin:6px 0;font-size:13px}.xgl b{font-size:15px}
 .sub{color:#9a9aa6;font-size:11px;letter-spacing:.12em;font-weight:800;text-transform:uppercase;margin:14px 0 4px}
 </style></head><body><main id="app"></main>
@@ -137,7 +138,7 @@ const logo=(t,c='logo')=>!idDe(t)?`<span class="${c}">${ini(t)}</span>`:`<img cl
 const fs=f=>[...f].map(r=>`<i class="${r}">${r}</i>`).join('');
 const side=(t,f)=>`<div>${logo(t)}<div>${nm(t)}</div>${f!=null?fs(f):form(t)}</div>`;
 const duel=(h,a,t,fh,fa)=>`<div class="teams">${side(h,fh)}<div class="hour">${t||''}</div>${side(a,fa)}</div>`;
-const foot=`<footer>Mise à jour automatique chaque jour : Premier League, La Liga, Serie A, Bundesliga, Ligue 1, Süper Lig, Primeira Liga (football-data.co.uk). Saudi Pro League : Cornerflick (CC BY 4.0). Conference League : ajout manuel. Résultats Conference League : Wikipédia (données UEFA). Cotes : ESPN / DraftKings, à vérifier chez ton bookmaker. Aucun pari n’est sûr. 18+. Aide : Joueurs Info Service, 09 74 75 13 13.</footer>`;
+const foot=`<footer>Mise à jour automatique chaque jour : Premier League, La Liga, Serie A, Bundesliga, Ligue 1, Süper Lig, Primeira Liga (football-data.co.uk). Données joueurs : Understat. Conference League : ajout manuel. Résultats Conference League : Wikipédia (données UEFA). Cotes : ESPN / DraftKings, à vérifier chez ton bookmaker. Aucun pari n’est sûr. 18+. Aide : Joueurs Info Service, 09 74 75 13 13.</footer>`;
 // date locale au format AAAA-MM-JJ
 const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 let jour=iso(new Date());
@@ -212,7 +213,7 @@ function fiche(e){
  <div class="dc">${barre('Plus de 1,5 buts',x=>x.f+x.c>1)}${barre('Plus de 2,5 buts',x=>x.f+x.c>2)}${barre('Plus de 3,5 buts',x=>x.f+x.c>3)}${barre('Les deux équipes marquent',x=>x.f>0&&x.c>0)}
  <div class="leg"><span>${Math.min(10,Math.max(H.length,A.length))} derniers matchs de ${e.lg}. Le trait marque la moitié.</span></div></div>${xgEquipe(e)}</section><section class="pane">${lineup(e)}</section><section class="pane" id="arb">${arbitre(e)}</section>${foot}`;
  tab(0);scrollTo(0,0)}
-let MANQ=[],PEN=null,JOU=null,FAI=null,ABS=null,ARBM=null,EC=null;
+let MANQ=[],ARBS=null,PEN=null,JOU=null,FAI=null,ABS=null,ARBM=null,EC=null;
  const fx=(v,n=2)=>v==null||isNaN(v)?'n.d.':Number(v).toFixed(n).replace('.',',');
  const nn=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z]/g,'');
  const msg=t=>`<div class="card">${t}</div>`;
@@ -310,12 +311,13 @@ function arbitre(e){
   let h=`<div class="dk">Arbitre du match</div>`;
   if(!fixe)h+=`<select class="sel" onchange="ARBSEL['${cle.replace(/'/g,"\\'")}']=this.value;document.getElementById('arb').innerHTML=arbitre(EC)"><option value="">Choisir l’arbitre…</option>${L.map(x=>`<option${x.n==sel?' selected':''}>${x.n}</option>`).join('')}</select>`;
   if(!a)return h+(fixe?msg(`Arbitre désigné : <b>${fixe}</b>. Pas assez de matchs dans la base (${e.lg}, 3 dernières saisons) pour calculer ses statistiques.`):msg('Choisis l’arbitre désigné pour voir ses statistiques.'));
-  const P=pen(a),sev=moy('hy')?a.hy-moy('hy'):0;
+  const man=ARBS&&Object.keys(ARBS).filter(n=>nom(n)==nom(fixe||a.n)).map(n=>ARBS[n][e.lg]).find(Boolean);
+  const P=man?{p:man.p,m:man.m,r:man.p/man.m}:pen(a),sev=moy('hy')?a.hy-moy('hy'):0;
   const verdict=Math.abs(sev)<.25?'Arbitre dans la moyenne pour les cartons jaunes':sev>0?'Arbitre plutôt sévère : plus de jaunes que la moyenne':'Arbitre plutôt indulgent : moins de jaunes que la moyenne';
   h+=`<div class="ac"><div class="ah"><span class="av">${ini(fixe||a.n)}</span><div><b>${fixe||a.n}</b><small>${e.lg} · ${a.m} matchs analysés (3 saisons)</small></div></div>
    <p class="av2 ${Math.abs(sev)<.25?'eg':sev>0?'haut':'bas'}">${verdict} (${sev>0?'+':''}${fx(sev)} jaune par match)</p>
    <div class="ag">${tuile('Jaunes / match',a.hy,'hy',2)}${tuile('Rouges / match',a.hr,'hr',2)}${tuile('Fautes / match',a.f,'f',1)}${tuile('Penalties / match',P?P.r:null,'pr',2)}</div>
-   <div class="xgl"><span>Penalties sifflés<b>${P?P.p:'n.d.'}</b></span><span>Matchs analysés<b>${P?P.m:'—'}</b></span></div></div>
+   <div class="xgl"><span>Penalties sifflés<b>${P?P.p:'n.d.'}</b></span><span>${man?'Matchs cette saison':'Matchs analysés'}<b>${P?P.m:'—'}</b></span></div>${man?`<p class="note">Cette saison en ${e.lg} : ${man.m} matchs, ${man.j} jaunes (${fx(man.j/man.m)} par match), ${man.r} rouge${man.r>1?'s':''}, ${man.p} penalty${man.p>1?'s':''}. Source : ${man.source||'saisie manuelle'}.</p>`:''}</div>
    <p class="note">Cartons et fautes : football-data.co.uk, 3 dernières saisons du championnat. Penalties : saison en cours, croisement Understat × football-data${P?'':' (arbitre pas encore analysé : la mémoire du robot se remplit à chaque lancement)'}. ▲ ▼ comparent à la moyenne du championnat.${fixe?'':' Pour fixer l’arbitre, renseigne arbitres.json.'}</p>`;
   return h}
  function tab(k){document.querySelectorAll('.pane').forEach((e,i)=>e.hidden=i!=k);document.querySelectorAll('.tab').forEach((e,i)=>e.setAttribute('aria-selected',i==k))}
@@ -344,6 +346,7 @@ function show(k){const e=cur[k];if(!e.conf&&!e.s)return simple(e);return fiche(e
  <section class="pane"><div class="card"><h3>Cote du favori</h3><p>${odds}</p></div></section>${foot}`;
  tab(0);scrollTo(0,0)}
 fetch('joueurs.json?'+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{JOU=j}).catch(()=>{MANQ.push('joueurs.json')});
+fetch('arbitres_stats.json?'+Date.now()).then(r=>r.ok?r.json():null).then(j=>{ARBS=j}).catch(()=>{});
 fetch('penalties.json?'+Date.now()).then(r=>r.ok?r.json():null).then(j=>{PEN=j}).catch(()=>{});
 fetch('faits.json?'+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{FAI=j}).catch(()=>{MANQ.push('faits.json')});
 fetch('absents.json?'+Date.now()).then(r=>r.json()).then(j=>{ABS=j}).catch(()=>{});
