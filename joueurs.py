@@ -73,14 +73,44 @@ def equipe(titre, teams, players):
         pm = g - npg                          # penalties marqués (exact)
         pt = max(pm, round((xg - npxg) / 0.76))  # penalties tirés (estimation : un penalty vaut 0,76 xG)
         joueurs.append({"n": reparer(p["player_name"]), "p": poste(p.get("position")), "j": int(p["games"]),
-                        "min": int(p["time"]), "b": g, "xg": round(xg, 2), "xa": round(float(p["xA"]), 2),
+                        "min": int(p["time"]), "b": g, "xg": round(xg, 2), "xa": round(float(p["xA"]), 2), "a": int(p.get("assists", 0)), "a": int(p.get("assists", 0)),
                         "tirs": int(p["shots"]), "pc": int(p["key_passes"]), "pm": pm, "pt": pt})
     return {"u": titre, "n": n,
             "xg": round(sum(float(h["xG"]) for h in hist) / n, 2) if n else None,
             "xga": round(sum(float(h["xGA"]) for h in hist) / n, 2) if n else None,
             "joueurs": joueurs}
 
-def construire(data, pages):
+def derniers5(titre, annee, nb=5):
+    """Joueurs décisifs sur les nb derniers matchs de championnat (pages Understat : équipe puis matchs)."""
+    page = telecharger(f"https://understat.com/team/{titre.replace(' ', '_')}/{annee}")
+    dates = extraire(page, "datesData") or []
+    joues = sorted([d for d in dates if d.get("isResult")], key=lambda d: d["datetime"])[-nb:]
+    stat, vus = {}, 0
+    for d in joues:
+        time.sleep(2)
+        tirs = (extraire(telecharger(f"https://understat.com/match/{d['id']}"), "shotsData") or {}).get(d["side"], [])
+        vus += 1
+        dans = set()
+        for t in tirs:
+            p = stat.setdefault(reparer(t["player"]), {"b": 0, "a": 0, "pc": 0, "tirs": 0, "tc": 0, "m": set()})
+            p["tirs"] += 1
+            p["tc"] += t.get("result") in ("Goal", "SavedShot")
+            if t.get("result") == "Goal":
+                p["b"] += 1
+                p["m"].add(d["id"])
+            ass = t.get("player_assisted")
+            if ass:
+                q = stat.setdefault(reparer(ass), {"b": 0, "a": 0, "pc": 0, "tirs": 0, "tc": 0, "m": set()})
+                q["pc"] += 1
+                if t.get("result") == "Goal":
+                    q["a"] += 1
+                    q["m"].add(d["id"])
+    liste = [{"n": n, "b": p["b"], "a": p["a"], "pc": p["pc"], "tirs": p["tirs"], "tc": p["tc"], "dec": len(p["m"])}
+             for n, p in stat.items()]
+    liste.sort(key=lambda p: (-p["dec"], -(p["b"] + p["a"]), -p["pc"]))
+    return {"n": vus, "j": liste[:8]}
+
+def construire(data, pages, annee=None):
     """pages : {championnat: (teamsData, playersData)} -> {nom football-data: fiche}"""
     voulus = {}
     for e in data["matchs"]:
@@ -95,6 +125,12 @@ def construire(data, pages):
             titre = trouver(fd, par_titre)
             if titre:
                 sortie[fd] = equipe(titre, par_titre[titre], players)
+                if annee:
+                    try:
+                        sortie[fd]["d5"] = derniers5(titre, annee)
+                    except Exception as err:
+                        print("derniers matchs indisponibles", fd, err)
+                        sortie[fd]["d5"] = None
             else:
                 print("équipe non trouvée :", lg, fd)
     return sortie
@@ -115,7 +151,7 @@ if __name__ == "__main__":
         except Exception as err:
             erreurs.append(f"{lg} : {err}")
         time.sleep(3)
-    sortie = construire(data, pages) if pages else {}
+    sortie = construire(data, pages, annee) if pages else {}
     for e in erreurs:
         print("ERREUR", e)
     # le fichier est toujours écrit : le site affiche alors la raison de l'échec
