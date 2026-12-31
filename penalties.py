@@ -32,7 +32,7 @@ if __name__ == "__main__":
         desig = list(json.load(open("arbitres.json", encoding="utf-8")).values())
     except (OSError, ValueError):
         desig = []
-    erreurs, nouveaux = [], 0
+    erreurs, nouveaux, diag = [], 0, []
     try:
         jour = {e["lg"] for e in json.load(open("data.json", encoding="utf-8"))["matchs"]}
     except (OSError, ValueError, KeyError):
@@ -54,6 +54,8 @@ if __name__ == "__main__":
             # d'abord les matchs des arbitres désignés (arbitres.json), sans limite : on veut leurs chiffres tout de suite
             dates.sort(key=lambda d: 0 if arbitre_de(d) and any(
                 faits_nom(arbitre_de(d)) == faits_nom(v) for v in desig) else 1)
+            rattaches = sum(1 for d in dates if arbitre_de(d))
+            diag.append(f"{lg} : {len(dates)} matchs Understat, {len(refs)} matchs avec arbitre (CSV), {len(inv)} équipes rapprochées, {rattaches} matchs reliés")
             for d in dates:
                 ref = arbitre_de(d)
                 prio = bool(ref) and any(faits_nom(ref) == faits_nom(v) for v in desig)
@@ -76,7 +78,9 @@ if __name__ == "__main__":
         a["p"] += v["pen"]
     for e in erreurs:
         print("ERREUR", e)
+    for d in diag:
+        print(d)
     with open("penalties.json", "w", encoding="utf-8") as f:
-        json.dump({"maj": now.isoformat(timespec="minutes"), "saison": annee, "erreurs": erreurs,
+        json.dump({"maj": now.isoformat(timespec="minutes"), "saison": annee, "erreurs": erreurs, "diag": diag,
                    "arbitres": arb, "cache": cache}, f, ensure_ascii=False, separators=(",", ":"))
     print(nouveaux, "nouveaux matchs analysés,", len(cache), "en mémoire")
