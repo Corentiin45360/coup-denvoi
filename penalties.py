@@ -95,7 +95,14 @@ if __name__ == "__main__":
     now = datetime.now(ZoneInfo("Europe/Paris"))
     annee = now.year if now.month >= 7 else now.year - 1
     code = faits.codes_saisons(now.date())[0]
+    DIAG_API = []
+    try:
+        anc = json.load(open("penalties.json", encoding="utf-8"))
+    except (OSError, ValueError):
+        anc = {}
     jeton = os.environ.get("FOOTBALL_DATA_TOKEN", "").strip()
+    if not jeton:
+        DIAG_API = ["API : FOOTBALL_DATA_TOKEN absent (secret GitHub non transmis à l'étape)"]
     if jeton:
         try:
             anc = json.load(open("penalties.json", encoding="utf-8"))
@@ -119,6 +126,7 @@ if __name__ == "__main__":
             print("penalties.json écrit via l'API")
             raise SystemExit(0)
         print("API sans résultat : repli sur Understat")
+        DIAG_API = ["API : " + x for x in diag] + ["API erreur : " + x for x in erreurs]
     try:
         ancien = json.load(open("penalties.json", encoding="utf-8"))
         cache = ancien.get("cache", {}) if ancien.get("saison") == annee else {}
@@ -137,6 +145,7 @@ if __name__ == "__main__":
     for lg, div in sorted(DIV.items(), key=lambda x: x[0] not in jour):
         try:
             html = joueurs.telecharger(f"{joueurs.BASE}{joueurs.CODES[lg]}/{annee}")
+            diag.append(f"{lg} : page Understat {len(html)} caractères, datesData présent : {'datesData' in html}, JSON.parse présent : {'JSON.parse' in html}")
             dates = [d for d in (joueurs.extraire(html, "datesData") or []) if d.get("isResult")]
             refs = arbitres_fd(div, code)
             titres = sorted({d["h"]["title"] for d in dates} | {d["a"]["title"] for d in dates})
@@ -177,6 +186,6 @@ if __name__ == "__main__":
     for d in diag:
         print(d)
     with open("penalties.json", "w", encoding="utf-8") as f:
-        json.dump({"maj": now.isoformat(timespec="minutes"), "saison": annee, "erreurs": erreurs, "diag": diag,
+        json.dump({"maj": now.isoformat(timespec="minutes"), "saison": annee, "erreurs": erreurs, "cache_api": anc.get("cache_api", {}), "diag": DIAG_API + diag,
                    "arbitres": arb, "cache": cache}, f, ensure_ascii=False, separators=(",", ":"))
     print(nouveaux, "nouveaux matchs analysés,", len(cache), "en mémoire")
