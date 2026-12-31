@@ -1,1 +1,1 @@
-{"maj":"2026-12-31T20:23+01:00","source":"Understat","erreurs":["Premier League : données Understat introuvables (équipes False, joueurs False)"],"equipes":{}}
+{"maj":"2026-12-31T20:27+01:00","source":"Understat","erreurs":["Premier League : getLeagueData : Expecting value: line 1 column 1 (char 0) ; page HTML : 26719 caractères, sans données"],"equipes":{}}
