@@ -199,7 +199,7 @@ function fiche(e){
  <div class="dc">${barre('Plus de 1,5 buts',x=>x.f+x.c>1)}${barre('Plus de 2,5 buts',x=>x.f+x.c>2)}${barre('Plus de 3,5 buts',x=>x.f+x.c>3)}${barre('Les deux équipes marquent',x=>x.f>0&&x.c>0)}
  <div class="leg"><span>${Math.min(10,Math.max(H.length,A.length))} derniers matchs de ${e.lg}. Le trait marque la moitié.</span></div></div>${xgEquipe(e)}</section><section class="pane">${lineup(e)}</section><section class="pane" id="arb">${arbitre(e)}</section>${foot}`;
  tab(0);scrollTo(0,0)}
-let JOU=null,FAI=null,ABS=null,ARBM=null,EC=null;
+let MANQ=[],JOU=null,FAI=null,ABS=null,ARBM=null,EC=null;
  const fx=(v,n=2)=>v==null||isNaN(v)?'n.d.':Number(v).toFixed(n).replace('.',',');
  const nn=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z]/g,'');
  const msg=t=>`<div class="card">${t}</div>`;
@@ -207,10 +207,14 @@ let JOU=null,FAI=null,ABS=null,ARBM=null,EC=null;
   if(!JOU||!JOU.equipes)return '';
   const bl=t=>{const d=JOU.equipes[t];return `<div class="fc"><div class="fh">${logo(t)}<b>${nm(t)}</b></div>${d&&d.xg!=null?`<div class="xgl"><span>xG créés / match <b>${fx(d.xg)}</b></span><span>xG concédés / match <b>${fx(d.xga)}</b></span></div><p>Sur ${d.n} matchs de championnat cette saison.</p>`:'<p>xG indisponible pour cette équipe (source limitée aux 5 grands championnats).</p>'}</div>`};
   return `<div class="dk">xG de l’équipe</div>${bl(e.h)}${bl(e.a)}<p class="note">Source : Understat.</p>`}
+ function calcFaits(g){
+  if(!g||!g.length)return null;
+  const sur=(n,fn)=>{const d=g.slice(-n);return [d.filter(fn).length,d.length]},serie=fn=>{let k=0;for(let i=g.length-1;i>=0&&fn(g[i]);i--)k++;return k};
+  return {cs:sur(14,x=>x.c==0),bs:sur(14,x=>x.f==0),o25:sur(10,x=>x.f+x.c>2),u25:sur(10,x=>x.f+x.c<3),btts:sur(10,x=>x.f>0&&x.c>0),inv:serie(x=>x.f>=x.c),vic:serie(x=>x.f>x.c),n:g.length}}
  function faitsDe(e){
-  if(!FAI)return msg('Faits de match : disponibles après la prochaine mise à jour du robot (relance « Run workflow »).');
+  if(!FAI)return msg('Fichier faits.json introuvable sur ton site : le robot ne l’a pas créé. Vérifie que faits.py et update.yml sont bien dans le dépôt, puis regarde le journal de « Run workflow ».');
   const out=[],cp=(t,k,lib)=>{const d=FAI.equipes&&FAI.equipes[t];return d?d[k]:null};
-  [e.h,e.a].forEach(t=>{const d=FAI.equipes&&FAI.equipes[t];if(!d)return;const N=nm(t),lg=e.lg;
+  [e.h,e.a].forEach((t,i)=>{const d=(FAI.equipes&&FAI.equipes[t])||calcFaits(jeuxDe(e,i?'a':'h'));if(!d)return;const N=nm(t),lg=e.lg;
    const [cs,cn]=d.cs,[bs,bn]=d.bs,[o,on]=d.o25,[u,un]=d.u25,[b,bnn]=d.btts;
    if(cs*2>=cn&&cs>0)out.push([cs/cn,`${N} a gardé sa cage inviolée lors de ${cs} de ses ${cn} derniers matchs (${lg})`]);
    if(bs*3>=bn&&bs>0)out.push([bs/bn,`${N} n’a pas marqué lors de ${bs} de ses ${bn} derniers matchs (${lg})`]);
@@ -262,7 +266,8 @@ let JOU=null,FAI=null,ABS=null,ARBM=null,EC=null;
    return `<tr><td>${a.n}</td><td>${a.cause||'?'}${a.depuis?' · '+a.depuis:''}</td><td>${st}</td></tr>`}).join('')}</table>`}
  function lineup(e){
   const base=faitsDe(e);
-  if(!JOU||!JOU.equipes)return base+msg('Les données joueurs arrivent après la prochaine mise à jour automatique (lance « Run workflow » dans l’onglet Actions de GitHub).');
+  if(!['Premier League','La Liga','Bundesliga','Serie A','Ligue 1'].includes(e.lg))return base+msg(`Données joueurs non disponibles pour ${e.lg} : la source (Understat) ne couvre que les 5 grands championnats.`);
+  if(!JOU||!JOU.equipes)return base+msg('Fichier joueurs.json introuvable sur ton site : le robot ne l’a pas créé. Vérifie que joueurs.py et update.yml sont bien dans le dépôt, puis regarde le journal de « Run workflow ».');
   if(!Object.keys(JOU.equipes).length)return base+msg(`Aucune donnée joueurs récupérée par le robot${JOU.erreurs&&JOU.erreurs.length?' : '+JOU.erreurs.join(' | '):' (aucun match des 5 grands championnats dans la fenêtre)'}.`);
   const bloc=t=>`<div class="fc"><div class="fh">${logo(t)}<b>${nm(t)}</b></div>
    <div class="sub">Joueurs décisifs (5 derniers matchs)</div>${decisifs(t)}${tops(t)}
@@ -271,7 +276,7 @@ let JOU=null,FAI=null,ABS=null,ARBM=null,EC=null;
  let ARBSEL={};
  function arbitre(e){
   const L=FAI&&FAI.arbitres&&FAI.arbitres[e.lg];
-  if(!FAI)return msg('Arbitres : disponibles après la prochaine mise à jour du robot.');
+  if(!FAI)return msg('Fichier faits.json introuvable sur ton site : le robot ne l’a pas créé (voir l’onglet Lineup).');
   if(!L||!L.length)return msg(`Pas de statistiques d’arbitres pour ${e.lg} (source : football-data.co.uk, 7 championnats).`);
   const cle=e.h+'|'+e.a,sel=ARBSEL[cle]??(ARBM&&ARBM[cle])??'',a=L.find(x=>x.n==sel);
   const moy=k=>{const m=L.reduce((s,x)=>s+x.m,0);return L.reduce((s,x)=>s+x[k]*x.m,0)/m};
@@ -307,8 +312,8 @@ function show(k){const e=cur[k];if(!e.conf&&!e.s)return simple(e);return fiche(e
  <p class="note">Tirs et tirs cadrés non disponibles.</p></div></section>
  <section class="pane"><div class="card"><h3>Cote du favori</h3><p>${odds}</p></div></section>${foot}`;
  tab(0);scrollTo(0,0)}
-fetch('joueurs.json?'+Date.now()).then(r=>r.json()).then(j=>{JOU=j}).catch(()=>{});
-fetch('faits.json?'+Date.now()).then(r=>r.json()).then(j=>{FAI=j}).catch(()=>{});
+fetch('joueurs.json?'+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{JOU=j}).catch(()=>{MANQ.push('joueurs.json')});
+fetch('faits.json?'+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{FAI=j}).catch(()=>{MANQ.push('faits.json')});
 fetch('absents.json?'+Date.now()).then(r=>r.json()).then(j=>{ABS=j}).catch(()=>{});
 fetch('arbitres.json?'+Date.now()).then(r=>r.json()).then(j=>{ARBM=j}).catch(()=>{});
 // fusionne data.json (mis à jour chaque jour par le robot) avec les données écrites à la main
