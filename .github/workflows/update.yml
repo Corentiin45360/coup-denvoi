@@ -20,6 +20,8 @@ jobs:
         continue-on-error: true
       - run: python penalties.py
         continue-on-error: true
+        env:
+          FOOTBALL_DATA_TOKEN: ${{ secrets.FOOTBALL_DATA_TOKEN }}
       - name: Enregistrer les données
         run: |
           git config user.name "robot"
