@@ -21,7 +21,8 @@ def arbitres_fd(div, code):
 
 
 # ---------- Voie 1 : API gratuite football-data.org (clé gratuite dans FOOTBALL_DATA_TOKEN) ----------
-import os, urllib.request
+import os, urllib.error, urllib.request
+LIMITE_API = 80
 CODES_API = {"Premier League": "PL", "La Liga": "PD", "Bundesliga": "BL1", "Serie A": "SA", "Ligue 1": "FL1"}
 
 def appel_api(token, chemin):
@@ -30,25 +31,64 @@ def appel_api(token, chemin):
     with urllib.request.urlopen(req, timeout=40) as r:
         return json.loads(r.read().decode("utf-8"))
 
-def via_api(token, annee):
-    """Une requête par championnat : tous les matchs terminés avec arbitre et buts (type PENALTY)."""
-    arb, diag, erreurs = {}, [], []
+def via_api(token, annee, cache, desig):
+    """1) une requête par championnat : matchs terminés avec arbitre (et buts si l'API les donne dans la liste) ;
+    2) sinon, le détail de chaque match (une requête chacun, 10 par minute) pour compter les penalties ;
+    le détail déjà lu est gardé en mémoire (cache), seuls les nouveaux matchs sont lus à chaque lancement."""
+    diag, erreurs, tous = [], [], []
     for lg, code in CODES_API.items():
         try:
-            matchs = appel_api(token, f"competitions/{code}/matches?status=FINISHED&season={annee}").get("matches", [])
-            avec_arb = 0
+            try:
+                matchs = appel_api(token, f"competitions/{code}/matches?status=FINISHED&season={annee}").get("matches", [])
+            except urllib.error.HTTPError as err:
+                if err.code != 400:
+                    raise
+                time.sleep(7)
+                matchs = appel_api(token, f"competitions/{code}/matches?status=FINISHED").get("matches", [])
+            avec_arb = avec_buts = 0
+            types = set()
             for m in matchs:
                 refs = [r for r in m.get("referees", []) if r.get("type", "REFEREE") == "REFEREE"] or m.get("referees", [])
                 if not refs:
                     continue
                 avec_arb += 1
-                a = arb.setdefault(lg, {}).setdefault(refs[0]["name"], {"m": 0, "p": 0})
-                a["m"] += 1
-                a["p"] += sum(1 for g in m.get("goals", []) if g.get("type") == "PENALTY")
-            diag.append(f"{lg} : {len(matchs)} matchs terminés, {avec_arb} avec arbitre")
+                buts = m.get("goals") or []
+                if buts:
+                    avec_buts += 1
+                    types |= {g.get("type") for g in buts}
+                tous.append({"id": str(m["id"]), "lg": lg, "ref": refs[0]["name"],
+                             "pen": sum(1 for g in buts if g.get("type") == "PENALTY") if buts and any(g.get("type") for g in buts) else None})
+            diag.append(f"{lg} : {len(matchs)} matchs terminés, {avec_arb} avec arbitre, {avec_buts} avec buts détaillés, types de buts vus : {sorted(t for t in types if t)}")
         except Exception as err:
             erreurs.append(f"{lg} : {err}")
         time.sleep(7)  # plan gratuit : 10 requêtes par minute
+    for m in tous:
+        if m["pen"] is not None:
+            cache[m["id"]] = {"lg": m["lg"], "ref": m["ref"], "pen": m["pen"]}
+    # détails manquants : arbitres désignés d'abord, puis la Premier League
+    manque = [m for m in tous if m["id"] not in cache]
+    manque.sort(key=lambda m: (not any(m["ref"].split()[-1].lower() == str(v).split()[-1].lower() for v in desig),
+                               m["lg"] != "Premier League"))
+    lus = 0
+    for m in manque[:LIMITE_API]:
+        try:
+            d = appel_api(token, f"matches/{m['id']}")
+            buts = d.get("goals") or []
+            if buts and any(g.get("type") for g in buts):
+                cache[m["id"]] = {"lg": m["lg"], "ref": m["ref"], "pen": sum(1 for g in buts if g.get("type") == "PENALTY")}
+            elif d.get("score", {}).get("fullTime", {}).get("home") == 0 and d["score"]["fullTime"].get("away") == 0:
+                cache[m["id"]] = {"lg": m["lg"], "ref": m["ref"], "pen": 0}  # 0-0 : aucun penalty marqué
+            lus += 1
+        except Exception as err:
+            erreurs.append(f"match {m['id']} : {err}")
+            break
+        time.sleep(7)
+    diag.append(f"détails lus ce lancement : {lus}, matchs en mémoire : {len(cache)} sur {len(tous)}")
+    arb = {}
+    for v in cache.values():
+        a = arb.setdefault(v["lg"], {}).setdefault(v["ref"], {"m": 0, "p": 0})
+        a["m"] += 1
+        a["p"] += v["pen"]
     return arb, diag, erreurs
 
 if __name__ == "__main__":
@@ -57,7 +97,16 @@ if __name__ == "__main__":
     code = faits.codes_saisons(now.date())[0]
     jeton = os.environ.get("FOOTBALL_DATA_TOKEN", "").strip()
     if jeton:
-        arb, diag, erreurs = via_api(jeton, annee)
+        try:
+            anc = json.load(open("penalties.json", encoding="utf-8"))
+            cache_api = anc.get("cache_api", {}) if anc.get("saison") == annee else {}
+        except (OSError, ValueError):
+            anc, cache_api = {}, {}
+        try:
+            desig = list(json.load(open("arbitres.json", encoding="utf-8")).values())
+        except (OSError, ValueError):
+            desig = []
+        arb, diag, erreurs = via_api(jeton, annee, cache_api, desig)
         for e in erreurs:
             print("ERREUR", e)
         for d in diag:
@@ -65,7 +114,8 @@ if __name__ == "__main__":
         if arb:
             with open("penalties.json", "w", encoding="utf-8") as f:
                 json.dump({"maj": now.isoformat(timespec="minutes"), "saison": annee, "source": "football-data.org",
-                           "erreurs": erreurs, "diag": diag, "arbitres": arb}, f, ensure_ascii=False, separators=(",", ":"))
+                           "erreurs": erreurs, "diag": diag, "arbitres": arb, "cache_api": cache_api},
+                          f, ensure_ascii=False, separators=(",", ":"))
             print("penalties.json écrit via l'API")
             raise SystemExit(0)
         print("API sans résultat : repli sur Understat")
