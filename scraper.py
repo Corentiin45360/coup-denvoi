@@ -361,6 +361,13 @@ def construire_cornerflick(slug, nom, csv_texte, html, aujourdhui):
         sortie.append(e)
     return sortie
 
+def squelette(nom):
+    """Nom réduit à ses consonnes, pour reconnaître Al Taawon = Al-Taawoun."""
+    import unicodedata
+    s = unicodedata.normalize("NFD", nom).encode("ascii", "ignore").decode().lower()
+    s = re.sub(r"\b(al|fc|sc|sfk|saudi|club)\b", "", s)
+    return re.sub(r"[aeiou]", "", re.sub(r"[^a-z]", "", s))
+
 if __name__ == "__main__":
     aujourdhui = datetime.now(ZoneInfo("Europe/Paris")).date()
     code = saison_code(aujourdhui)
@@ -380,8 +387,11 @@ if __name__ == "__main__":
         try:
             cf = construire_cornerflick(slug, nom, telecharger(f"{CF_BASE}{slug}/results/season.csv"),
                                         telecharger(f"{CF_BASE}{slug}"), aujourdhui)
-            if cf:  # une seule source par championnat : évite les doublons d'orthographe (Al Taawon / Al Taawoun)
-                matchs = [m for m in matchs if m["lg"] != nom] + cf
+            # on garde les deux sources, sans doublon : un match est le même si la date et les noms
+            # (sans voyelles ni « Al ») sont les mêmes ; Cornerflick passe avant l'autre source
+            vus = {(m["date"], squelette(m["h"]), squelette(m["a"])) for m in cf}
+            matchs = cf + [m for m in matchs if m["lg"] != nom or
+                           (m["date"], squelette(m["h"]), squelette(m["a"])) not in vus]
         except Exception as err:
             print("Cornerflick indisponible", slug, err)
     matchs.sort(key=lambda e: (e["date"], e["t"]))
