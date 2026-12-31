@@ -115,6 +115,32 @@ def paris(d, heure):
     dt = datetime.combine(d, datetime.strptime(heure.strip(), "%H:%M").time(), ZoneInfo("Europe/London"))
     return dt.astimezone(ZoneInfo("Europe/Paris")).strftime("%H:%M")
 
+# Matchs ajoutés à la main quand fixtures.csv ne les contient pas (heures de Paris).
+# Format : (date, heure, division, domicile, extérieur), noms comme dans football-data.co.uk.
+MANUELS = [
+    ("2027-01-01", "21:00", "E0", "Leeds", "Everton"),
+    ("2027-01-02", "13:30", "E0", "Brighton", "Man United"),
+    ("2027-01-02", "16:00", "E0", "Arsenal", "Ipswich"),
+    ("2027-01-02", "16:00", "E0", "Brentford", "Crystal Palace"),
+    ("2027-01-02", "16:00", "E0", "Liverpool", "Coventry"),
+    ("2027-01-02", "16:00", "E0", "Nott'm Forest", "Fulham"),
+    ("2027-01-02", "16:00", "E0", "Sunderland", "Hull"),
+    ("2027-01-02", "18:30", "E0", "Bournemouth", "Aston Villa"),
+    ("2027-01-03", "15:00", "E0", "Chelsea", "Newcastle"),
+    ("2027-01-03", "17:30", "E0", "Man City", "Tottenham"),
+]
+
+def match_manuel(d, heure, div, h, a, saisons):
+    played = saisons.get(div, [])
+    th, ta = matchs_equipe(played, h), matchs_equipe(played, a)
+    e = {"date": d.isoformat(), "t": heure, "lg": LIGUES[div], "h": h, "a": a, "cotes": {}}
+    if th and ta:
+        sh, sa = stats(th, True), stats(ta, False)
+        e["s"] = {"h": sh, "a": sa, "p": modele(sh, sa)}
+    else:
+        print("Pas de statistiques pour", h, a, "(nom d'équipe différent dans football-data ?)")
+    return e
+
 def construire(texte_calendrier, saisons, aujourdhui):
     fin = aujourdhui + timedelta(days=JOURS_AVANT)
     sortie = []
@@ -132,6 +158,11 @@ def construire(texte_calendrier, saisons, aujourdhui):
             sh, sa = stats(th, True), stats(ta, False)
             e["s"] = {"h": sh, "a": sa, "p": modele(sh, sa)}
         sortie.append(e)
+    deja = {(e["date"], e["h"], e["a"]) for e in sortie}
+    for ds, heure, div, h, a in MANUELS:
+        d = jour(datetime.strptime(ds, "%Y-%m-%d").strftime("%d/%m/%Y"))
+        if aujourdhui <= d <= fin and (ds, h, a) not in deja:
+            sortie.append(match_manuel(d, heure, div, h, a, saisons))
     return sorted(sortie, key=lambda e: (e["date"], e["t"]))
 
 # ---------- Saudi Pro League (saudimatches.com, pages HTML) ----------
