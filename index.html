@@ -243,6 +243,11 @@ let MANQ=[],JOU=null,FAI=null,ABS=null,ARBM=null,EC=null;
   return l.map(p=>{const bits=[];
    if(p.b)bits.push(`a marqué ${p.b} but${p.b>1?'s':''}`);if(p.a)bits.push(`${p.b?'et ':''}a été passeur décisif ${p.a} fois`);
    return `<p>• <b>${p.n}</b> ${bits.join(' ')} sur les ${N} derniers matchs, soit décisif dans ${Math.round(100*p.dec/N)} % des matchs (${p.dec}/${N})</p>`}).join('')}
+ function xg5(t){
+  const d=JOU&&JOU.equipes&&JOU.equipes[t],T=d&&d.d5&&d.d5.tous;
+  if(!T||!T.length)return '';
+  const li=(k,lib)=>{const a=T.slice().sort((x,y)=>y[k]-x[k]).filter(p=>p[k]>0).slice(0,5);return `<div class="sub">${lib} (${d.d5.n} derniers matchs)</div>${a.length?`<table class="jt">${a.map((p,i)=>`<tr><td>${i+1}. ${p.n}</td><td>${fx(p[k],2)}${k=='xg'?' ('+p.b+' but'+(p.b>1?'s':'')+')':' ('+p.a+' passe'+(p.a>1?'s':'')+' déc.)'}</td></tr>`).join('')}</table>`:'<p>—</p>'}`};
+  return li('xg','xG individuel')+li('xa','xA individuel')}
  function tops(t){
   const d=JOU&&JOU.equipes&&JOU.equipes[t];
   if(!d)return `<p>Pas de données joueurs pour cette équipe (source limitée aux 5 grands championnats).</p>`;
@@ -274,7 +279,7 @@ let MANQ=[],JOU=null,FAI=null,ABS=null,ARBM=null,EC=null;
   if(!JOU||!JOU.equipes)return base+msg('Fichier joueurs.json introuvable sur ton site : le robot ne l’a pas créé. Vérifie que joueurs.py et update.yml sont bien dans le dépôt, puis regarde le journal de « Run workflow ».');
   if(!Object.keys(JOU.equipes).length)return base+msg(`Aucune donnée joueurs récupérée par le robot${JOU.erreurs&&JOU.erreurs.length?' : '+JOU.erreurs.join(' | '):' (aucun match des 5 grands championnats dans la fenêtre)'}.`);
   const bloc=t=>`<div class="fc"><div class="fh">${logo(t)}<b>${nm(t)}</b></div>
-   <div class="sub">Joueurs décisifs (5 derniers matchs)</div>${decisifs(t)}${tops(t)}
+   <div class="sub">Joueurs décisifs (5 derniers matchs)</div>${decisifs(t)}${xg5(t)}${tops(t)}
    <div class="sub">Absents (blessés, suspendus)</div>${absents(t)}</div>`;
   return base+bloc(e.h)+bloc(e.a)+`<p class="note">Source : Understat (buts, passes décisives, xG, xA, tirs). *Penalties marqués : exacts ; tirés : estimation d’après l’xG (0,76 par penalty). Absents : liste tenue à la main dans absents.json (aucune source automatique autorisée), minutes issues d’Understat.</p>`}
  let ARBSEL={};

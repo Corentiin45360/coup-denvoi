@@ -92,23 +92,27 @@ def derniers5(titre, annee, nb=5):
         vus += 1
         dans = set()
         for t in tirs:
-            p = stat.setdefault(reparer(t["player"]), {"b": 0, "a": 0, "pc": 0, "tirs": 0, "tc": 0, "m": set()})
+            p = stat.setdefault(reparer(t["player"]), {"b": 0, "a": 0, "pc": 0, "tirs": 0, "tc": 0, "xg": 0.0, "xa": 0.0, "m": set()})
             p["tirs"] += 1
+            xg = float(t.get("xG") or 0)
+            p["xg"] += xg
             p["tc"] += t.get("result") in ("Goal", "SavedShot")
             if t.get("result") == "Goal":
                 p["b"] += 1
                 p["m"].add(d["id"])
             ass = t.get("player_assisted")
             if ass:
-                q = stat.setdefault(reparer(ass), {"b": 0, "a": 0, "pc": 0, "tirs": 0, "tc": 0, "m": set()})
+                q = stat.setdefault(reparer(ass), {"b": 0, "a": 0, "pc": 0, "tirs": 0, "tc": 0, "xg": 0.0, "xa": 0.0, "m": set()})
                 q["pc"] += 1
+                q["xa"] += xg
                 if t.get("result") == "Goal":
                     q["a"] += 1
                     q["m"].add(d["id"])
-    liste = [{"n": n, "b": p["b"], "a": p["a"], "pc": p["pc"], "tirs": p["tirs"], "tc": p["tc"], "dec": len(p["m"])}
+    liste = [{"n": n, "b": p["b"], "a": p["a"], "pc": p["pc"], "tirs": p["tirs"], "tc": p["tc"], "xg": round(p["xg"], 2), "xa": round(p["xa"], 2), "dec": len(p["m"])}
              for n, p in stat.items()]
     liste.sort(key=lambda p: (-p["dec"], -(p["b"] + p["a"]), -p["pc"]))
-    return {"n": vus, "j": liste[:8]}
+    par_dec = liste[:8]
+    return {"n": vus, "j": par_dec, "tous": [{"n": p["n"], "xg": p["xg"], "xa": p["xa"], "b": p["b"], "a": p["a"]} for p in liste if p["xg"] or p["xa"]]}
 
 def construire(data, pages, annee=None):
     """pages : {championnat: (teamsData, playersData)} -> {nom football-data: fiche}"""
