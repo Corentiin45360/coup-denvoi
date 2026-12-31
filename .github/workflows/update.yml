@@ -18,6 +18,8 @@ jobs:
         continue-on-error: true
       - run: python joueurs.py
         continue-on-error: true
+      - run: python penalties.py
+        continue-on-error: true
       - name: Enregistrer les données
         run: |
           git config user.name "robot"
@@ -25,5 +27,6 @@ jobs:
           git add data.json
           git add faits.json 2>/dev/null || true
           git add joueurs.json 2>/dev/null || true
+          git add penalties.json 2>/dev/null || true
           git diff --cached --quiet || git commit -m "Mise à jour des données"
           git push
