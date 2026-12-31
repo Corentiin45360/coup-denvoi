@@ -121,7 +121,10 @@ Object.assign(ID,{"Al-Hilal Saudi FC":929,"Al Hilal":929,"Al-Nassr":817,"Al Nass
 const nm=t=>N[t]||t;
 const ini=t=>nm(t).replace(/[^A-Za-zÀ-ÿ]/g,'').slice(0,3).toUpperCase();
 function lf(el,txt){const s=document.createElement('span');s.className=el.className;s.textContent=txt;el.replaceWith(s)}
-const logo=(t,c='logo')=>!ID[t]?`<span class="${c}">${ini(t)}</span>`:`<img class="${c}" alt="" src="https://a.espncdn.com/i/teamlogos/soccer/500/${ID[t]}.png" onerror="lf(this,'${ini(t)}')">`;
+const squ=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\b(al|fc|sc|sfk|saudi|club)\b/g,'').replace(/[^a-z]/g,'').replace(/[aeiou]/g,'');
+let IDX=null;
+const idDe=t=>{if(ID[t])return ID[t];if(!IDX){IDX={};for(const k in ID){const q=squ(k);if(q&&!IDX[q])IDX[q]=ID[k]}}return IDX[squ(t)]};
+const logo=(t,c='logo')=>!idDe(t)?`<span class="${c}">${ini(t)}</span>`:`<img class="${c}" alt="" src="https://a.espncdn.com/i/teamlogos/soccer/500/${idDe(t)}.png" onerror="lf(this,'${ini(t)}')">`;
 const fs=f=>[...f].map(r=>`<i class="${r}">${r}</i>`).join('');
 const side=(t,f)=>`<div>${logo(t)}<div>${nm(t)}</div>${f!=null?fs(f):form(t)}</div>`;
 const duel=(h,a,t,fh,fa)=>`<div class="teams">${side(h,fh)}<div class="hour">${t||''}</div>${side(a,fa)}</div>`;

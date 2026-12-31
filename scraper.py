@@ -378,8 +378,10 @@ if __name__ == "__main__":
     matchs.sort(key=lambda e: (e["date"], e["t"]))
     for slug, nom in CORNERFLICK.items():
         try:
-            matchs += construire_cornerflick(slug, nom, telecharger(f"{CF_BASE}{slug}/results/season.csv"),
-                                             telecharger(f"{CF_BASE}{slug}"), aujourdhui)
+            cf = construire_cornerflick(slug, nom, telecharger(f"{CF_BASE}{slug}/results/season.csv"),
+                                        telecharger(f"{CF_BASE}{slug}"), aujourdhui)
+            if cf:  # une seule source par championnat : évite les doublons d'orthographe (Al Taawon / Al Taawoun)
+                matchs = [m for m in matchs if m["lg"] != nom] + cf
         except Exception as err:
             print("Cornerflick indisponible", slug, err)
     matchs.sort(key=lambda e: (e["date"], e["t"]))
