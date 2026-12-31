@@ -279,14 +279,14 @@ let MANQ=[],JOU=null,FAI=null,ABS=null,ARBM=null,EC=null;
   const L=FAI&&FAI.arbitres&&FAI.arbitres[e.lg];
   if(!FAI)return msg('Fichier faits.json introuvable sur ton site : le robot ne l’a pas créé (voir l’onglet Lineup).');
   if(!L||!L.length)return msg(`Pas de statistiques d’arbitres pour ${e.lg} (source : football-data.co.uk, 7 championnats).`);
-  const cle=e.h+'|'+e.a,sel=ARBSEL[cle]??(ARBM&&ARBM[cle])??'',a=L.find(x=>x.n==sel);
+  const cle=e.h+'|'+e.a,fixe=ARBM&&ARBM[cle],sel=fixe||ARBSEL[cle]||'',nom=x=>nn(String(x).split(' ').pop()),a=sel?L.find(x=>x.n==sel||nom(x.n)==nom(sel)):null;
   const moy=k=>{const m=L.reduce((s,x)=>s+x.m,0);return L.reduce((s,x)=>s+x[k]*x.m,0)/m};
   return `<div class="dk">Arbitre du match</div><div class="fc">
-   <select class="sel" onchange="ARBSEL['${cle.replace(/'/g,"\\'")}']=this.value;document.getElementById('arb').innerHTML=arbitre(EC)"><option value="">Choisir l’arbitre…</option>${L.map(x=>`<option${x.n==sel?' selected':''}>${x.n}</option>`).join('')}</select>
+   ${fixe?`<div class="xgl"><b>${fixe}</b></div>`:`<select class="sel" onchange="ARBSEL['${cle.replace(/'/g,"\\'")}']=this.value;document.getElementById('arb').innerHTML=arbitre(EC)"><option value="">Choisir l’arbitre…</option>${L.map(x=>`<option${x.n==sel?' selected':''}>${x.n}</option>`).join('')}</select>`}
    ${a?`<div class="xgl"><span>Matchs en ${e.lg}<b>${a.m}</b></span><span>Jaunes / match<b>${fx(a.hy)}</b></span></div>
    <div class="xgl"><span>Rouges / match<b>${fx(a.hr)}</b></span><span>Fautes / match<b>${fx(a.f,1)}</b></span></div>
    <div class="xgl"><span>Penalties sifflés<b>n.d.</b></span><span>Penalties / match<b>n.d.</b></span></div>
-   <p>Moyenne ${e.lg} : ${fx(moy('hy'))} jaunes et ${fx(moy('hr'))} rouges par match.</p>`:'<p>Choisis l’arbitre désigné pour voir ses statistiques.</p>'}</div>
+   <p>Moyenne ${e.lg} : ${fx(moy('hy'))} jaunes et ${fx(moy('hr'))} rouges par match.</p>`:(fixe?`<p>Pas assez de matchs de ${fixe} dans la base (${e.lg}, 3 dernières saisons) pour calculer ses statistiques.</p>`:'<p>Choisis l’arbitre désigné pour voir ses statistiques.</p>')}</div>
    <p class="note">Source : football-data.co.uk, 3 dernières saisons du championnat. Le nom de l’arbitre désigné n’est pas fourni par une source autorisée : choisis-le dans la liste, ou renseigne-le dans arbitres.json (exemple : {"Brighton|Tottenham":"M Oliver"}). Les penalties sifflés par arbitre ne figurent dans aucune source libre : non disponible.</p>`}
 function tab(k){document.querySelectorAll('.pane').forEach((e,i)=>e.hidden=i!=k);document.querySelectorAll('.tab').forEach((e,i)=>e.setAttribute('aria-selected',i==k))}
 function show(k){const e=cur[k];if(!e.conf&&!e.s)return simple(e);return fiche(e);
