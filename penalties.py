@@ -1,0 +1,64 @@
+"""Penalties sifflés par arbitre -> penalties.json
+On croise deux pages publiques : l'arbitre de chaque match (CSV football-data.co.uk) et les penalties de
+chaque match (pages Understat, 5 grands championnats). Les résultats sont gardés en mémoire dans
+penalties.json : chaque lancement n'analyse que les nouveaux matchs (LIMITE par lancement)."""
+import json, time
+from datetime import datetime
+from zoneinfo import ZoneInfo
+import csv, io
+import faits, joueurs
+
+DIV = {"Premier League": "E0", "La Liga": "SP1", "Bundesliga": "D1", "Serie A": "I1", "Ligue 1": "F1"}
+LIMITE = 70
+
+def arbitres_fd(div, code):
+    rows = csv.DictReader(io.StringIO(faits.telecharger(f"{faits.BASE}mmz4281/{code}/{div}.csv")))
+    return {(r["HomeTeam"], r["AwayTeam"]): r["Referee"].strip() for r in rows
+            if r.get("HomeTeam") and (r.get("Referee") or "").strip()}
+
+if __name__ == "__main__":
+    now = datetime.now(ZoneInfo("Europe/Paris"))
+    annee = now.year if now.month >= 7 else now.year - 1
+    code = faits.codes_saisons(now.date())[0]
+    try:
+        ancien = json.load(open("penalties.json", encoding="utf-8"))
+        cache = ancien.get("cache", {}) if ancien.get("saison") == annee else {}
+    except (OSError, ValueError):
+        cache = {}
+    erreurs, nouveaux = [], 0
+    for lg, div in DIV.items():
+        try:
+            html = joueurs.telecharger(f"{joueurs.BASE}{joueurs.CODES[lg]}/{annee}")
+            dates = [d for d in (joueurs.extraire(html, "datesData") or []) if d.get("isResult")]
+            refs = arbitres_fd(div, code)
+            titres = sorted({d["h"]["title"] for d in dates} | {d["a"]["title"] for d in dates})
+            inv = {}
+            for fd in {x for p in refs for x in p}:
+                t = joueurs.trouver(fd, titres)
+                if t:
+                    inv[t] = fd
+            for d in dates:
+                if d["id"] in cache or nouveaux >= LIMITE:
+                    continue
+                ref = refs.get((inv.get(d["h"]["title"]), inv.get(d["a"]["title"])))
+                if not ref:
+                    continue
+                time.sleep(2)
+                tirs = joueurs.extraire(joueurs.telecharger(f"https://understat.com/match/{d['id']}"), "shotsData") or {}
+                n = sum(1 for c in ("h", "a") for t in tirs.get(c, []) if t.get("situation") == "Penalty")
+                cache[d["id"]] = {"lg": lg, "ref": ref, "pen": n}
+                nouveaux += 1
+        except Exception as err:
+            erreurs.append(f"{lg} : {err}")
+        time.sleep(3)
+    arb = {}
+    for v in cache.values():
+        a = arb.setdefault(v["lg"], {}).setdefault(v["ref"], {"m": 0, "p": 0})
+        a["m"] += 1
+        a["p"] += v["pen"]
+    for e in erreurs:
+        print("ERREUR", e)
+    with open("penalties.json", "w", encoding="utf-8") as f:
+        json.dump({"maj": now.isoformat(timespec="minutes"), "saison": annee, "erreurs": erreurs,
+                   "arbitres": arb, "cache": cache}, f, ensure_ascii=False, separators=(",", ":"))
+    print(nouveaux, "nouveaux matchs analysés,", len(cache), "en mémoire")

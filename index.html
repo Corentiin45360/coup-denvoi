@@ -82,6 +82,15 @@ footer{padding:12px 0}
 .jt{width:100%;border-collapse:collapse;font-size:12px;margin-top:4px}
 .jt th{color:#9a9aa6;font-weight:700;text-align:right;padding:4px 0}.jt td{padding:7px 0;border-top:1px solid #26262e;text-align:right}
 .jt th:first-child,.jt td:first-child{text-align:left;font-weight:700}
+.ac{background:#15132a;border:1px solid #2b2752;border-radius:20px;padding:14px;margin-bottom:10px}
+.ah{display:flex;gap:12px;align-items:center}.ah b{font-size:17px;display:block}.ah small{color:#9a9aa6;font-size:11.5px}
+.av{width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,#7c5cff,#3ddc84);display:grid;place-items:center;font-weight:800;color:#0b0b10}
+.av2{margin:12px 0;padding:9px 12px;border-radius:12px;font-size:12.5px;font-weight:700;background:#1a1b20}
+.ag{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.at{background:#1a1b20;border-radius:14px;padding:11px}.at small{color:#9a9aa6;font-size:11px;font-weight:700;display:block}
+.at b{font-size:22px;display:block;margin:3px 0 6px}.at span{font-size:11px;font-weight:700;color:#9a9aa6}
+.ab{height:5px;border-radius:3px;background:#2a2a33;margin-bottom:6px;overflow:hidden}.ab i{display:block;height:100%;background:linear-gradient(90deg,#7c5cff,#3ddc84)}
+.haut{color:#ff6b6b!important}.bas{color:#3ddc84!important}.eg{color:#c9c9d6!important}
 .sel{width:100%;background:#1a1b20;color:#fff;border:1px solid #2b2752;border-radius:12px;padding:10px;font:inherit;margin-bottom:8px}
 .xgl{display:flex;justify-content:space-between;gap:10px;margin:6px 0;font-size:13px}.xgl b{font-size:15px}
 .sub{color:#9a9aa6;font-size:11px;letter-spacing:.12em;font-weight:800;text-transform:uppercase;margin:14px 0 4px}
@@ -203,7 +212,7 @@ function fiche(e){
  <div class="dc">${barre('Plus de 1,5 buts',x=>x.f+x.c>1)}${barre('Plus de 2,5 buts',x=>x.f+x.c>2)}${barre('Plus de 3,5 buts',x=>x.f+x.c>3)}${barre('Les deux équipes marquent',x=>x.f>0&&x.c>0)}
  <div class="leg"><span>${Math.min(10,Math.max(H.length,A.length))} derniers matchs de ${e.lg}. Le trait marque la moitié.</span></div></div>${xgEquipe(e)}</section><section class="pane">${lineup(e)}</section><section class="pane" id="arb">${arbitre(e)}</section>${foot}`;
  tab(0);scrollTo(0,0)}
-let MANQ=[],JOU=null,FAI=null,ABS=null,ARBM=null,EC=null;
+let MANQ=[],PEN=null,JOU=null,FAI=null,ABS=null,ARBM=null,EC=null;
  const fx=(v,n=2)=>v==null||isNaN(v)?'n.d.':Number(v).toFixed(n).replace('.',',');
  const nn=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z]/g,'');
  const msg=t=>`<div class="card">${t}</div>`;
@@ -283,20 +292,33 @@ let MANQ=[],JOU=null,FAI=null,ABS=null,ARBM=null,EC=null;
    <div class="sub">Absents (blessés, suspendus)</div>${absents(t)}</div>`;
   return base+bloc(e.h)+bloc(e.a)+`<p class="note">Source : Understat (buts, passes décisives, xG, xA, tirs). *Penalties marqués : exacts ; tirés : estimation d’après l’xG (0,76 par penalty). Absents : liste tenue à la main dans absents.json (aucune source automatique autorisée), minutes issues d’Understat.</p>`}
  let ARBSEL={};
- function arbitre(e){
+function arbitre(e){
   const L=FAI&&FAI.arbitres&&FAI.arbitres[e.lg];
   if(!FAI)return msg('Fichier faits.json introuvable sur ton site : le robot ne l’a pas créé (voir l’onglet Lineup).');
   if(!L||!L.length)return msg(`Pas de statistiques d’arbitres pour ${e.lg} (source : football-data.co.uk, 7 championnats).`);
-  const cle=e.h+'|'+e.a,fixe=ARBM&&ARBM[cle],sel=fixe||ARBSEL[cle]||'',nom=x=>nn(String(x).split(' ').pop()),a=sel?L.find(x=>x.n==sel||nom(x.n)==nom(sel)):null;
-  const moy=k=>{const m=L.reduce((s,x)=>s+x.m,0);return L.reduce((s,x)=>s+x[k]*x.m,0)/m};
-  return `<div class="dk">Arbitre du match</div><div class="fc">
-   ${fixe?`<div class="xgl"><b>${fixe}</b></div>`:`<select class="sel" onchange="ARBSEL['${cle.replace(/'/g,"\\'")}']=this.value;document.getElementById('arb').innerHTML=arbitre(EC)"><option value="">Choisir l’arbitre…</option>${L.map(x=>`<option${x.n==sel?' selected':''}>${x.n}</option>`).join('')}</select>`}
-   ${a?`<div class="xgl"><span>Matchs en ${e.lg}<b>${a.m}</b></span><span>Jaunes / match<b>${fx(a.hy)}</b></span></div>
-   <div class="xgl"><span>Rouges / match<b>${fx(a.hr)}</b></span><span>Fautes / match<b>${fx(a.f,1)}</b></span></div>
-   <div class="xgl"><span>Penalties sifflés<b>n.d.</b></span><span>Penalties / match<b>n.d.</b></span></div>
-   <p>Moyenne ${e.lg} : ${fx(moy('hy'))} jaunes et ${fx(moy('hr'))} rouges par match.</p>`:(fixe?`<p>Pas assez de matchs de ${fixe} dans la base (${e.lg}, 3 dernières saisons) pour calculer ses statistiques.</p>`:'<p>Choisis l’arbitre désigné pour voir ses statistiques.</p>')}</div>
-   <p class="note">Source : football-data.co.uk, 3 dernières saisons du championnat. Le nom de l’arbitre désigné n’est pas fourni par une source autorisée : choisis-le dans la liste, ou renseigne-le dans arbitres.json (exemple : {"Brighton|Tottenham":"M Oliver"}). Les penalties sifflés par arbitre ne figurent dans aucune source libre : non disponible.</p>`}
-function tab(k){document.querySelectorAll('.pane').forEach((e,i)=>e.hidden=i!=k);document.querySelectorAll('.tab').forEach((e,i)=>e.setAttribute('aria-selected',i==k))}
+  const cle=e.h+'|'+e.a,fixe=ARBM&&ARBM[cle],sel=fixe||ARBSEL[cle]||'',nom=x=>nn(String(x).split(' ').pop()),
+   a=sel?L.find(x=>x.n==sel||nom(x.n)==nom(sel)):null,PL=PEN&&PEN.arbitres&&PEN.arbitres[e.lg]||{};
+  const pen=x=>{const k=Object.keys(PL).find(n=>n==x.n||nom(n)==nom(x.n));return k&&PL[k].m?{p:PL[k].p,m:PL[k].m,r:PL[k].p/PL[k].m}:null};
+  const sansPen=L.map(x=>({...x,pr:(pen(x)||{}).r}));
+  const moy=k=>{const v=sansPen.filter(x=>x[k]!=null);const m=v.reduce((s,x)=>s+x.m,0);return v.length?v.reduce((s,x)=>s+x[k]*x.m,0)/m:null};
+  const max=k=>Math.max(...sansPen.map(x=>x[k]||0),.001);
+  const tuile=(lib,v,k,dec,inv)=>{
+   if(v==null)return `<div class="at"><small>${lib}</small><b>n.d.</b></div>`;
+   const m=moy(k),d=m?v-m:0,cl=Math.abs(d)<.05*(m||1)?'eg':d>0?'haut':'bas';
+   return `<div class="at"><small>${lib}</small><b>${fx(v,dec)}</b><div class="ab"><i style="width:${Math.min(100,100*v/max(k))}%"></i></div><span class="${cl}">${m==null?'':(d>0?'▲ ':d<0?'▼ ':'= ')+'moy. '+fx(m,dec)}</span></div>`};
+  const ini=n=>String(n).split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+  let h=`<div class="dk">Arbitre du match</div>`;
+  if(!fixe)h+=`<select class="sel" onchange="ARBSEL['${cle.replace(/'/g,"\\'")}']=this.value;document.getElementById('arb').innerHTML=arbitre(EC)"><option value="">Choisir l’arbitre…</option>${L.map(x=>`<option${x.n==sel?' selected':''}>${x.n}</option>`).join('')}</select>`;
+  if(!a)return h+(fixe?msg(`Arbitre désigné : <b>${fixe}</b>. Pas assez de matchs dans la base (${e.lg}, 3 dernières saisons) pour calculer ses statistiques.`):msg('Choisis l’arbitre désigné pour voir ses statistiques.'));
+  const P=pen(a),sev=moy('hy')?a.hy-moy('hy'):0;
+  const verdict=Math.abs(sev)<.25?'Arbitre dans la moyenne pour les cartons jaunes':sev>0?'Arbitre plutôt sévère : plus de jaunes que la moyenne':'Arbitre plutôt indulgent : moins de jaunes que la moyenne';
+  h+=`<div class="ac"><div class="ah"><span class="av">${ini(fixe||a.n)}</span><div><b>${fixe||a.n}</b><small>${e.lg} · ${a.m} matchs analysés (3 saisons)</small></div></div>
+   <p class="av2 ${Math.abs(sev)<.25?'eg':sev>0?'haut':'bas'}">${verdict} (${sev>0?'+':''}${fx(sev)} jaune par match)</p>
+   <div class="ag">${tuile('Jaunes / match',a.hy,'hy',2)}${tuile('Rouges / match',a.hr,'hr',2)}${tuile('Fautes / match',a.f,'f',1)}${tuile('Penalties / match',P?P.r:null,'pr',2)}</div>
+   <div class="xgl"><span>Penalties sifflés<b>${P?P.p:'n.d.'}</b></span><span>Matchs analysés<b>${P?P.m:'—'}</b></span></div></div>
+   <p class="note">Cartons et fautes : football-data.co.uk, 3 dernières saisons du championnat. Penalties : saison en cours, croisement Understat × football-data${P?'':' (arbitre pas encore analysé : la mémoire du robot se remplit à chaque lancement)'}. ▲ ▼ comparent à la moyenne du championnat.${fixe?'':' Pour fixer l’arbitre, renseigne arbitres.json.'}</p>`;
+  return h}
+ function tab(k){document.querySelectorAll('.pane').forEach((e,i)=>e.hidden=i!=k);document.querySelectorAll('.tab').forEach((e,i)=>e.setAttribute('aria-selected',i==k))}
 function show(k){const e=cur[k];if(!e.conf&&!e.s)return simple(e);return fiche(e);
  const[h,a,fav,us,ou]=[e.h,e.a,e.fav,e.us,e.ou],H=games(h),A=games(a),m=model(h,a),p=v=>Math.round(v*100)+' %';
  const row=(x,l,y)=>`<div class="row"><b>${x}</b><span>${l}</span><b>${y}</b></div>`;
@@ -322,6 +344,7 @@ function show(k){const e=cur[k];if(!e.conf&&!e.s)return simple(e);return fiche(e
  <section class="pane"><div class="card"><h3>Cote du favori</h3><p>${odds}</p></div></section>${foot}`;
  tab(0);scrollTo(0,0)}
 fetch('joueurs.json?'+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{JOU=j}).catch(()=>{MANQ.push('joueurs.json')});
+fetch('penalties.json?'+Date.now()).then(r=>r.ok?r.json():null).then(j=>{PEN=j}).catch(()=>{});
 fetch('faits.json?'+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{FAI=j}).catch(()=>{MANQ.push('faits.json')});
 fetch('absents.json?'+Date.now()).then(r=>r.json()).then(j=>{ABS=j}).catch(()=>{});
 fetch('arbitres.json?'+Date.now()).then(r=>r.json()).then(j=>{ARBM=j}).catch(()=>{});
