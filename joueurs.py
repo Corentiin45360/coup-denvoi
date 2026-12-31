@@ -103,7 +103,7 @@ if __name__ == "__main__":
     now = datetime.now(ZoneInfo("Europe/Paris"))
     annee = now.year if now.month >= 7 else now.year - 1
     data = json.load(open("data.json", encoding="utf-8"))
-    pages = {}
+    pages, erreurs = {}, []
     for lg in sorted({e["lg"] for e in data["matchs"] if e["lg"] in CODES}):
         try:
             html = telecharger(f"{BASE}{CODES[lg]}/{annee}")
@@ -111,12 +111,15 @@ if __name__ == "__main__":
             if teams and players:
                 pages[lg] = (teams, players)
             else:
-                print("format inattendu pour", lg)
+                erreurs.append(f"{lg} : page lue ({len(html)} caractères) mais données introuvables")
         except Exception as err:
-            print("Understat indisponible", lg, err)
+            erreurs.append(f"{lg} : {err}")
         time.sleep(3)
-    sortie = construire(data, pages)
+    sortie = construire(data, pages) if pages else {}
+    for e in erreurs:
+        print("ERREUR", e)
+    # le fichier est toujours écrit : le site affiche alors la raison de l'échec
     with open("joueurs.json", "w", encoding="utf-8") as f:
-        json.dump({"maj": now.isoformat(timespec="minutes"), "source": "Understat", "equipes": sortie},
-                  f, ensure_ascii=False, separators=(",", ":"))
-    print(len(sortie), "équipes écrites")
+        json.dump({"maj": now.isoformat(timespec="minutes"), "source": "Understat", "erreurs": erreurs,
+                   "equipes": sortie}, f, ensure_ascii=False, separators=(",", ":"))
+    print(len(sortie), "équipes écrites,", len(erreurs), "erreur(s)")
