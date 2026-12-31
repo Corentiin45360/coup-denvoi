@@ -6,7 +6,7 @@ on:
 permissions:
   contents: write
 jobs:
-  update:
+  maj:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -14,9 +14,16 @@ jobs:
         with:
           python-version: "3.12"
       - run: python scraper.py
-      - name: Enregistrer data.json
+      - run: python faits.py
+        continue-on-error: true
+      - run: python joueurs.py
+        continue-on-error: true
+      - name: Enregistrer les données
         run: |
           git config user.name "robot"
           git config user.email "robot@users.noreply.github.com"
           git add data.json
-          git diff --staged --quiet || (git commit -m "Mise à jour des données" && git push)
+          git add faits.json 2>/dev/null || true
+          git add joueurs.json 2>/dev/null || true
+          git diff --cached --quiet || git commit -m "Mise à jour des données"
+          git push
