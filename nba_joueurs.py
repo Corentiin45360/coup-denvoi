@@ -62,15 +62,39 @@ def paire(x):
         return 0, 0
 
 
-def groupe(pos):
-    p = (pos or "").upper()
-    if p in ("PG", "SG", "G"):
-        return "G"
-    if p in ("SF", "PF", "F"):
-        return "F"
-    if p in ("C", "FC", "CF"):
-        return "C"
-    return "F"
+GR = ("PG", "SG", "SF", "PF", "C")
+FIN = {"PG": "PG", "SG": "SG", "SF": "SF", "PF": "PF", "C": "C", "G": "SG", "GF": "SG", "G-F": "SG", "F": "SF", "FC": "PF",
+       "F-C": "PF", "CF": "C", "C-F": "C", "PG-SG": "PG", "SG-PG": "SG", "SG-SF": "SG", "SF-SG": "SF", "SF-PF": "SF", "PF-SF": "PF",
+       "PF-C": "PF", "C-PF": "C"}
+
+
+def groupe(j):
+    """Un des 5 postes : poste précis de l'effectif ESPN (p5) si connu, sinon poste de la feuille de match."""
+    p = (j.get("p5") or j.get("p") or "").upper()
+    return FIN.get(p, "SF")
+
+
+def postes(base, erreurs):
+    """Poste précis (PG, SG, SF, PF, C) de chaque joueur, depuis les effectifs ESPN."""
+    out = {}
+    try:
+        t = lire(base + "teams", essais=2, delai=30)
+        ids = [x["team"]["id"] for x in t["sports"][0]["leagues"][0]["teams"]]
+    except Exception as err:
+        erreurs.append(f"liste des équipes : {err}")
+        return out
+    for tid in ids:
+        try:
+            r = lire(base + f"teams/{tid}/roster", essais=2, delai=30)
+            time.sleep(0.2)
+            for a in r.get("athletes") or []:
+                for x in (a.get("items") if isinstance(a, dict) and "items" in a else [a]):
+                    ab = str((x.get("position") or {}).get("abbreviation") or "").upper()
+                    if x.get("id") and ab:
+                        out[str(x["id"])] = ab
+        except Exception as err:
+            erreurs.append(f"effectif {tid} : {err}")
+    return out
 
 
 def jour_et(iso):
@@ -124,12 +148,12 @@ def defense(joueurs, debut_s="0000"):
     """Ce que chaque équipe concède, par match et par poste (G/F/C) : moyenne des totaux de l'adversaire + rythme."""
     par_match = {}  # (id match, équipe qui défend) -> {'G': [6 stats], 'F':…, 'C':…, 'tot': pts}
     for j in joueurs.values():
-        gr = groupe(j["p"])
+        gr = groupe(j)
         for g in j["g"]:
             if g[0] < debut_s:
                 continue
             cle = (g[13], g[1], g[0])
-            x = par_match.setdefault(cle, {"G": [0] * 8, "F": [0] * 8, "C": [0] * 8, "pts": 0, "min": 0})
+            x = par_match.setdefault(cle, {g: [0] * 8 for g in GR} | {"pts": 0, "min": 0})
             for k, idx in enumerate((4, 5, 6, 7, 8, 9)):
                 x[gr][k] += g[idx]
             x[gr][6] += g[14] if len(g) > 14 else 0
@@ -137,9 +161,9 @@ def defense(joueurs, debut_s="0000"):
             x["pts"] += g[4]
     sortie = {}
     for (gid, defenseur, d), x in par_match.items():
-        s = sortie.setdefault(defenseur, {"n": 0, "G": [0] * 8, "F": [0] * 8, "C": [0] * 8, "pts": 0, "enc": 0})
+        s = sortie.setdefault(defenseur, {"n": 0, "pts": 0, "enc": 0} | {g: [0] * 8 for g in GR})
         s["n"] += 1
-        for gr in "GFC":
+        for gr in GR:
             for k in range(8):
                 s[gr][k] += x[gr][k]
         s["pts"] += x["pts"]
@@ -156,7 +180,7 @@ def defense(joueurs, debut_s="0000"):
     for t, s in sortie.items():
         n = max(1, s["n"])
         res[t] = {"n": s["n"], "pts": round(s["pts"] / n, 1),
-                  **{gr: [round(v / n, 2) for v in s[gr][:6]] + [round(100 * s[gr][6] / s[gr][7], 1) if s[gr][7] else None] for gr in "GFC"}}
+                  **{gr: [round(v / n, 2) for v in s[gr][:6]] + [round(100 * s[gr][6] / s[gr][7], 1) if s[gr][7] else None] for gr in GR}}
     return res
 
 
@@ -331,6 +355,11 @@ def principal():
                 diag.append(f"saison précédente : {n2} matchs lus")
             else:
                 prec = True
+            pos5 = postes(base, erreurs)
+            for pid, ab in pos5.items():
+                if pid in joueurs:
+                    joueurs[pid]["p5"] = ab
+            diag.append(f"postes précis : {sum(1 for j in joueurs.values() if j.get('p5'))} joueurs sur {len(joueurs)}")
             break
         except Exception as err:
             diag.append(f"ESPN {base.split('/apis')[0].replace('https://', '')} : {err}")
