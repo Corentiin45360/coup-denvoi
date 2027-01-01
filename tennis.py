@@ -401,7 +401,7 @@ def fiche(pid, P, info, E, ES, CS, surf, cut52, cut3y, tkey, D, moy_ace):
 
 
 # ------------------------------------------------------------------ ESPN
-VUS = set()
+VUS, VUS2 = set(), set()
 
 
 def espn(tour, jour):
@@ -424,6 +424,8 @@ def espn(tour, jour):
         grs = ev.get("groupings") or []
         if not grs and ev.get("competitions"):
             grs = [{"grouping": {"slug": ""}, "competitions": ev.get("competitions")}]
+        if re.search(r"cup|united|davis|team|atp finals|masters", tn, re.I):
+            VUS2.add(f"{jour:%d/%m} {tn} [{len(grs)} tableaux]")
         VUS.add(f"{tn} [{','.join(sorted({((g.get('grouping') or {}).get('slug') or '-') for g in grs}))}]")
         for gr in grs:
             slug = ((gr.get("grouping") or {}).get("slug") or "").lower()
@@ -442,7 +444,7 @@ def espn(tour, jour):
                 for x in cps:
                     a = x.get("athlete") or {}
                     noms.append(a.get("displayName") or a.get("fullName") or a.get("shortName") or "")
-                if not all(noms):
+                if not all(noms) or any(n.strip().upper() in ("TBD", "BYE", "TBA") for n in noms):
                     continue
                 st = ((c.get("status") or {}).get("type") or {})
                 ls = []
@@ -727,7 +729,8 @@ def main():
                 matchs.append(m)
         diag.append(f"ESPN {tour} : {len([x for x in matchs if x['tour'] == tour])} matchs de simple")
 
-    diag.append("ESPN événements vus : " + " | ".join(sorted(VUS)[:10]))
+    diag.append(f"ESPN : {len(VUS)} événements différents vus")
+    diag.append("ESPN coupes/équipes vues : " + (" | ".join(sorted(VUS2)[:12]) or "aucune"))
     inconnus = sorted({n for m in matchs for n, p in zip(m["nm"], m["p"]) if p is None})
     if inconnus:
         diag.append("joueurs non reconnus : " + ", ".join(inconnus[:12]) + ("…" if len(inconnus) > 12 else ""))
