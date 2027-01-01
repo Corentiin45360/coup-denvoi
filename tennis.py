@@ -615,6 +615,39 @@ def sonde_stats():
             diag.append("sonde stats échec " + u.split("espn.com")[1][:110] + " : " + str(e)[:60])
 
 
+def sonde_stats2():
+    """Diagnostic : autres adresses ESPN possibles pour les statistiques de match (aces). Rien n'est utilisé ailleurs."""
+    if not EXPOST:
+        diag.append("sonde stats2 : aucun match terminé vu")
+        return
+    tour, eid, cid, pids = EXPOST[0]
+    B = f"https://sports.core.api.espn.com/v2/sports/tennis/leagues/{tour}/events/{eid}/competitions/{cid}"
+    essais = []
+    try:
+        cj = json.loads(get(B + "?lang=en&region=us", 20, BROW))
+        for k in ("statsSource", "linescoreSource", "gameSource"):
+            v = cj.get(k)
+            diag.append(f"sonde stats2 {k} = {json.dumps(v)[:200]}")
+            if isinstance(v, dict) and v.get("$ref"):
+                essais.append(v["$ref"].replace("http://", "https://"))
+    except Exception as e:
+        diag.append("sonde stats2 compétition : " + str(e)[:80])
+    for suf in ("/status", "/plays?limit=5", "/details?limit=5", "/situation", "/competitors/%s/linescores" % (pids[0] if pids else "0")):
+        essais.append(B + suf + ("&" if "?" in suf else "?") + "lang=en&region=us")
+    essais += [f"https://site.web.api.espn.com/apis/site/v2/sports/tennis/summary?event={cid}",
+               f"https://site.api.espn.com/apis/site/v2/sports/tennis/summary?event={cid}",
+               f"https://site.web.api.espn.com/apis/site/v2/sports/tennis/{tour}/summary?event={cid}&region=us&lang=en",
+               f"https://site.api.espn.com/apis/site/v2/sports/tennis/{tour}/scoreboard/{cid}",
+               f"https://cdn.espn.com/core/tennis/match?gameId={cid}&xhr=1",
+               f"https://site.web.api.espn.com/apis/v2/sports/tennis/{tour}/events/{eid}/competitions/{cid}/boxscore"]
+    for u in essais:
+        try:
+            t = get(u, 20, BROW)
+            diag.append("sonde stats2 OK " + re.sub(r"^https?://", "", u)[:120] + " | " + ("ACE" if re.search(r"ace", t, re.I) else "pas d'ace") + " | " + t[:200].replace("\n", " "))
+        except Exception as e:
+            diag.append("sonde stats2 échec " + re.sub(r"^https?://", "", u)[:120] + " : " + str(e)[:50])
+
+
 def sonde_uc():
     """Essais (diagnostic) : où ESPN range-t-il la United Cup ? Résultats dans le diag, rien n'est utilisé ailleurs."""
     jour = (MAINT.date() + dt.timedelta(days=1)).strftime("%Y%m%d")
@@ -916,6 +949,10 @@ def main():
                 matchs.append(m)
         diag.append(f"ESPN {tour} : {len([x for x in matchs if x['tour'] == tour])} matchs de simple")
 
+    try:
+        sonde_stats2()
+    except Exception as e:
+        diag.append(f"sonde stats2 : {e}")
     diag.append("ESPN cotes (exemple) : " + (ODDS_EX[0] if ODDS_EX else "aucune cote dans les données ESPN"))
     diag.append(f"ESPN : {len(VUS)} événements différents vus")
     diag.append("ESPN coupes/équipes vues : " + (" | ".join(sorted(VUS2)[:12]) or "aucune"))
