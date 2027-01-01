@@ -488,6 +488,24 @@ def espn(tour, jour):
     return out
 
 
+def sonde_uc():
+    """Essais (diagnostic) : où ESPN range-t-il la United Cup ? Résultats dans le diag, rien n'est utilisé ailleurs."""
+    jour = (MAINT.date() + dt.timedelta(days=1)).strftime("%Y%m%d")
+    essais = [
+        f"https://site.api.espn.com/apis/site/v2/sports/tennis/atp/scoreboard?dates={jour}&limit=200",
+        f"https://site.api.espn.com/apis/site/v2/sports/tennis/atp/scoreboard?tournamentId=918&dates={jour}",
+        f"https://sports.core.api.espn.com/v2/sports/tennis/leagues/atp/events/918-{MAINT.year}",
+        f"https://sports.core.api.espn.com/v2/sports/tennis/leagues/wta/events/918-{MAINT.year}",
+        f"https://site.api.espn.com/apis/site/v2/sports/tennis/scoreboard?dates={jour}",
+    ]
+    for u in essais:
+        try:
+            t = get(u, 20, BROW)
+            diag.append("sonde UC OK " + u.split("espn.com")[1][:90] + " : " + t[:150].replace("\n", " "))
+        except Exception as e:
+            diag.append("sonde UC échec " + u.split("espn.com")[1][:90] + " : " + str(e)[:60])
+
+
 def meteo(lat, lon, iso):
     try:
         d = iso[:10]
@@ -771,6 +789,10 @@ def main():
                 matchs.append(m)
         diag.append(f"ESPN {tour} : {len([x for x in matchs if x['tour'] == tour])} matchs de simple")
 
+    try:
+        sonde_uc()
+    except Exception as e:
+        diag.append(f"sonde UC : {e}")
     diag.append("ESPN cotes (exemple) : " + (ODDS_EX[0] if ODDS_EX else "aucune cote dans les données ESPN"))
     diag.append(f"ESPN : {len(VUS)} événements différents vus")
     diag.append("ESPN coupes/équipes vues : " + (" | ".join(sorted(VUS2)[:12]) or "aucune"))
