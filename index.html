@@ -484,7 +484,8 @@ function tnListe(garder){
  else{const g={};jm.forEach(m=>(g[m.tn+'|'+m.tour]=g[m.tn+'|'+m.tour]||[]).push(m));
   corps=`<div class="dk" style="margin-top:6px">${jm.length} match${jm.length>1?'s':''} · ${nbFr(tnJour,{weekday:'long',day:'numeric',month:'long'})}</div>`+Object.values(g).sort((a,b)=>a[0].t.localeCompare(b[0].t)).map(ms=>{const m=ms[0];
    return`<div class="tnt"><b>${m.tn}</b><span>${m.tour.toUpperCase()}</span><span class="tns ${m.surf}">${SURFN[m.surf]}</span></div>`+ms.sort((a,b)=>a.t.localeCompare(b.t)).map(tnCarte).join('')}).join('')}
- app.innerHTML=entete('tennis')+strip+filtre+corps+foot;if(!garder)scrollTo(0,0)}
+ const ar=TN.arret?Object.values(TN.arret).sort()[0]:null,note=ar?`<p class="nbn" style="margin:-4px 0 6px">Base de résultats arrêtée au ${tnDt(ar)} : forme et Elo peuvent être en retard sur les derniers tournois.</p>`:'';
+ app.innerHTML=entete('tennis')+strip+filtre+note+corps+foot;if(!garder)scrollTo(0,0)}
 function tnDots(j,n){return j?j.l20.slice(0,n).reverse().map(r=>`<i class="${r[3]?'V':'D'}">${r[3]?'V':'D'}</i>`).join(''):''}
 function tnCarte(m){
  const fini=m.s=='post',enc=m.s=='in',p=m.pr;

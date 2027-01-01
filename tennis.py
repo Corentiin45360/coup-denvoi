@@ -2,7 +2,7 @@
 """Statsco tennis : produit tennis.json (ATP + WTA).
 
 Sources (gratuites, sans clé) :
- - Résultats détaillés : dépôts GitHub de Jeff Sackmann (tennis_atp / tennis_wta),
+ - Résultats détaillés : Jeff Sackmann (tennis_atp / tennis_wta), via une copie d'archive car ses dépôts ont été retirés,
    licence CC BY-NC-SA 4.0 : usage non commercial, avec mention de la source.
  - Programme du jour : API publique d'ESPN (non officielle).
  - Météo : Open-Meteo (sans clé).
@@ -74,13 +74,44 @@ PAYS_EMOJI = {}
 
 
 # ------------------------------------------------------------------ Sackmann
+ARCH = "Aneeshers/tennis-sackmann-archive"  # copie d'archive des dépôts de Jeff Sackmann (retirés de GitHub)
+_arbre = None
+
+
+def arbre():
+    global _arbre
+    if _arbre is None:
+        h = dict(UA)
+        import os
+        if os.environ.get("GITHUB_TOKEN"):
+            h["Authorization"] = "Bearer " + os.environ["GITHUB_TOKEN"]
+        req = urllib.request.Request(f"https://api.github.com/repos/{ARCH}/git/trees/HEAD?recursive=1", headers=h)
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                j = json.loads(r.read().decode())
+            _arbre = [t["path"] for t in j.get("tree", []) if t.get("type") == "blob"]
+            diag.append(f"archive : {len(_arbre)} fichiers listés" + (" (liste tronquée)" if j.get("truncated") else ""))
+        except Exception as e:
+            _arbre = []
+            erreurs.append(f"archive (liste des fichiers) : {e}")
+    return _arbre
+
+
 def charge(tour):
     rows, ok, ko = [], [], []
+    chemins = {}
+    for p in arbre():
+        m = re.search(rf"(?:^|/){tour}_matches_(\d{{4}})\.csv$", p)
+        if m:
+            chemins[int(m.group(1))] = p
+    if not chemins and _arbre:
+        diag.append(f"{tour} : aucun fichier *_matches_AAAA.csv dans l'archive, exemples : " + ", ".join(_arbre[:8]))
     for y in range(ANNEE - 11, ANNEE + 1):
         f = f"{tour}_matches_{y}.csv"
-        urls = [f"https://raw.githubusercontent.com/JeffSackmann/tennis_{tour}/master/{f}",
-                f"https://raw.githubusercontent.com/JeffSackmann/tennis_{tour}/main/{f}",
-                f"https://cdn.jsdelivr.net/gh/JeffSackmann/tennis_{tour}@master/{f}"]
+        urls = []
+        if y in chemins:
+            urls.append(f"https://raw.githubusercontent.com/{ARCH}/HEAD/{chemins[y]}")
+        urls += [f"https://raw.githubusercontent.com/JeffSackmann/tennis_{tour}/master/{f}"]
         txt, err = None, None
         for u in urls:
             try:
@@ -89,7 +120,7 @@ def charge(tour):
             except Exception as e:
                 err = f"{e}"
         if txt is None:
-            ko.append(f"{y} ({err})")
+            ko.append(f"{y} ({err})" if y in chemins or y < ANNEE - 1 else f"{y}")
             continue
         ok.append(y)
         rows += list(csv.DictReader(io.StringIO(txt)))
@@ -519,7 +550,7 @@ def main():
         diag.append("joueurs non reconnus : " + ", ".join(inconnus[:12]) + ("…" if len(inconnus) > 12 else ""))
     matchs.sort(key=lambda m: m["t"])
     out = {"maj": MAINT.strftime("%Y-%m-%d %H:%M UTC"), "source": "Jeff Sackmann (CC BY-NC-SA 4.0), ESPN, Open-Meteo",
-           "diag": diag, "erreurs": erreurs, "matchs": matchs, "joueurs": joueurs}
+           "arret": {t: Z["dern"] for t, Z in tours.items()}, "diag": diag, "erreurs": erreurs, "matchs": matchs, "joueurs": joueurs}
     with open("tennis.json", "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
     print("\n".join(diag + erreurs))
