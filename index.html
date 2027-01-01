@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Statsco : football et NBA</title>
+<title>Statsco : football, NBA et tennis</title>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0}
@@ -164,6 +164,27 @@ footer{padding:12px 0}
 .nbpr{text-align:center}.nbpr b{font:800 15px Figtree;display:block;line-height:1}.nbpr small{color:#9a9aa6;font-size:10.5px}
 .nbpr div{height:5px;background:#26262e;border-radius:5px;overflow:hidden;margin-top:3px}.nbpr span{display:block;height:100%}
 .nbfin{color:#9a9aa6;font:700 11px Figtree;text-align:center}
+/* ---- TENNIS ---- */
+.tnt{display:flex;align-items:center;gap:8px;margin:16px 0 8px;font:800 14px Figtree,sans-serif;flex-wrap:wrap}
+.tnt span{font:700 10.5px Figtree;letter-spacing:.08em;color:#b9a8ff;background:#1f1d3a;border-radius:99px;padding:3px 9px}
+.tnt .tns.hard{color:#6fb4ff;background:#10223a}.tnt .tns.clay{color:#ff9a6a;background:#3a1d10}.tnt .tns.grass{color:#3ddc84;background:#0f2e1e}.tnt .tns.carpet{color:#ccc;background:#26262e}
+.tnfl{font-size:17px;width:24px;text-align:center;flex:none;line-height:1}.tnfl small{font-size:9px;color:#9a9aa6}
+.nbhr small{display:block;color:#9a9aa6;font-size:10px;font-weight:700;margin-top:2px}
+.tnr{margin:0 0 14px}.tnr .lb{text-align:center;font:700 11px Figtree;letter-spacing:.1em;color:#8c88b8;text-transform:uppercase;margin-bottom:4px}
+.tnr .vv{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tnr .vv div:last-child{text-align:right}
+.tnr .vv b{font:800 18px Figtree}.tnr .vv b.g{color:#3ddc84}.tnr .vv small{display:block;color:#9a9aa6;font-size:11px}
+.tnb{height:6px;border-radius:9px;background:#7c5cff;overflow:hidden;margin-top:5px}.tnb span{display:block;height:100%;background:#ff6a1f}
+.tnbig{font-size:38px;line-height:1;margin-bottom:6px}
+.tng{grid-template-columns:22px 1fr auto!important}.tng small{font-size:11px}
+.tnh2{display:grid;grid-template-columns:1fr auto 1fr;text-align:center;align-items:center;margin:4px 0 12px}.tnh2 b{font:800 42px Figtree;display:block;line-height:1}.tnh2 small{color:#9a9aa6}
+.tnsl{display:grid;grid-template-columns:40px 1fr 40px;text-align:center;padding:7px 0;border-top:1px solid #26262e}
+.tnbars{position:relative;display:flex;gap:6px;align-items:flex-end;height:176px;padding-top:24px;border-bottom:1px solid #26262e}
+.tnbar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;font:700 10px Figtree;text-align:center;min-width:0}
+.tnbar span{display:block;width:100%;border-radius:6px 6px 2px 2px}.tnbar em{font:700 10px Figtree;font-style:normal}.tnbar small{font-size:9px}
+.tnly{position:absolute;left:0;right:0;bottom:calc(var(--ly) + 36px);border-top:2px dashed #ffc83d;pointer-events:none}.tnly span{position:absolute;right:0;top:-18px;background:#ffc83d;color:#0a0a0c;border-radius:6px;padding:1px 6px;font:800 11px Figtree}
+.wv{color:#3ddc84}.lv{color:#ff5a5f}
+.tnmain{margin-top:14px}
+.sp button{padding:9px 13px!important}
 </style></head><body><main id="app"></main>
 <script>
 const N={LUG:'Lugano',RSB:'Étoile Rouge',HAJ:'Hajduk Split',AJA:'Ajax',GEN:'La Gantoise',AGF:'AGF Aarhus',EGN:'Egnatia',MID:'Midtjylland',KUP:'KuPS',TRA:'Trabzonspor',MJA:'Mjällby',INT:'Inter d’Escaldes',PAN:'Panathinaïkos',BOR:'Borac',CSK:'CSKA Sofia',MON:'Monaco',RIG:'Riga',KAI:'Kaïrat',CRA:'U. Craiova',GET:'Getafe',ATA:'Atalanta',PAF:'Pafos',BHA:'Brighton',KAU:'Kauno Žalgiris',COP:'Copenhague',BRA:'Braga',TWE:'Twente',THU:'Thoune',HEA:'Hearts',NOR:'Nordsjælland',STV:'Saint-Trond',IBE:'Iberia 1999',FRE:'Fribourg',JAB:'Jablonec',BRN:'Brann',LIN:'Lincoln Red Imps'};
@@ -207,7 +228,7 @@ const logo=(t,c='logo')=>!idDe(t)?`<span class="${c}">${ini(t)}</span>`:`<img cl
 const fs=f=>[...f].map(r=>`<i class="${r}">${r}</i>`).join('');
 const side=(t,f)=>`<div>${logo(t)}<div>${nm(t)}</div>${f!=null?fs(f):form(t)}</div>`;
 const duel=(h,a,t,fh,fa)=>`<div class="teams">${side(h,fh)}<div class="hour">${t||''}</div>${side(a,fa)}</div>`;
-const foot=`<footer>Mise à jour automatique chaque jour : Premier League, La Liga, Serie A, Bundesliga, Ligue 1, Süper Lig, Primeira Liga (football-data.co.uk). Données joueurs : Understat. Conference League : ajout manuel. Résultats Conference League : Wikipédia (données UEFA). NBA : API Ninjas. Cotes : ESPN / DraftKings, à vérifier chez ton bookmaker. Aucun pari n’est sûr. 18+. Aide : Joueurs Info Service, 09 74 75 13 13.</footer>`;
+const foot=`<footer>Mise à jour automatique chaque jour : Premier League, La Liga, Serie A, Bundesliga, Ligue 1, Süper Lig, Primeira Liga (football-data.co.uk). Données joueurs : Understat. Conference League : ajout manuel. Résultats Conference League : Wikipédia (données UEFA). NBA : API Ninjas. Tennis : résultats de Jeff Sackmann (CC BY-NC-SA 4.0), programme ESPN, météo Open-Meteo. Cotes : ESPN / DraftKings, à vérifier chez ton bookmaker. Aucun pari n’est sûr. 18+. Aide : Joueurs Info Service, 09 74 75 13 13.</footer>`;
 // date locale au format AAAA-MM-JJ
 const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 let jour=iso(new Date());
@@ -230,7 +251,7 @@ const minilogo=t=>logo(t,'logo mini');
 const fleche='<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#3ddc84" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 function basculer(l){fermes.has(l)?fermes.delete(l):fermes.add(l);list(1)}
 function toutOuvrir(){const g=Object.keys(LGS);if(fermes.size)fermes.clear();else g.forEach(l=>fermes.add(l));list(1)}
-function entete(sp){return `<header><h1 class="logo-t"><span class="lc">C</span>Statsco</h1><nav class="sp"><button ${sp=='foot'?'aria-current="page"':''} onclick="list()">Football ⚽️</button><button ${sp=='nba'?'aria-current="page"':''} onclick="nba()">NBA 🏀</button></nav></header>`}
+function entete(sp){return `<header><h1 class="logo-t"><span class="lc">C</span>Statsco</h1><nav class="sp"><button ${sp=='foot'?'aria-current="page"':''} onclick="list()">Football ⚽️</button><button ${sp=='nba'?'aria-current="page"':''} onclick="nba()">NBA 🏀</button><button ${sp=='tennis'?'aria-current="page"':''} onclick="tennis()">Tennis 🎾</button></nav></header>`}
 // ================= NBA =================
 let NBP=null,NBA=null,NB=null,nbJour=null,nbId=null;const NO=new Set(['face']);const NS={pal:'tot',cl:'auto',clv:'s',fo:10,fof:'all'};
 const NBT={ATL:['Hawks','atl','E'],BOS:['Celtics','bos','E'],BKN:['Nets','bkn','E'],CHA:['Hornets','cha','E'],CHI:['Bulls','chi','E'],CLE:['Cavaliers','cle','E'],DAL:['Mavericks','dal','W'],DEN:['Nuggets','den','W'],DET:['Pistons','det','E'],GSW:['Warriors','gs','W'],HOU:['Rockets','hou','W'],IND:['Pacers','ind','E'],LAC:['Clippers','lac','W'],LAL:['Lakers','lal','W'],MEM:['Grizzlies','mem','W'],MIA:['Heat','mia','E'],MIL:['Bucks','mil','E'],MIN:['Timberwolves','min','W'],NOP:['Pelicans','no','W'],NYK:['Knicks','ny','E'],OKC:['Thunder','okc','W'],ORL:['Magic','orl','E'],PHI:['76ers','phi','E'],PHX:['Suns','phx','W'],POR:['Trail Blazers','por','W'],SAC:['Kings','sac','W'],SAS:['Spurs','sa','W'],TOR:['Raptors','tor','E'],UTA:['Jazz','utah','W'],WAS:['Wizards','wsh','E']};
@@ -429,6 +450,185 @@ function nbDyn(m,gh,ga){
  const all=[...a,...h],mn=Math.min(...all,0),mx=Math.max(...all,0),W=320,Hh=150,px=i=>12+i*(W-24)/10,py=v=>(Hh-14)-((v-mn)/((mx-mn)||1))*(Hh-28);
  const pl=(v,c)=>`<polyline fill="none" stroke="${c}" stroke-width="3" stroke-linejoin="round" points="${v.map((y,i)=>px(i)+','+py(y)).join(' ')}"/><circle cx="${px(v.length-1)}" cy="${py(v[v.length-1])}" r="4" fill="${c}"/>`;
  return`<svg viewBox="0 0 ${W} ${Hh}" style="width:100%"><line x1="12" x2="${W-12}" y1="${py(0)}" y2="${py(0)}" stroke="#33333d" stroke-dasharray="4 4"/>${pl(a,'#7c5cff')}${pl(h,'#ff6a1f')}</svg><div class="nbleg"><span><i style="background:#ff6a1f"></i>${nbN(m.h)} ${a.length&&h[h.length-1]>0?'+':''}${h[h.length-1]}</span><span><i style="background:#7c5cff"></i>${nbN(m.a)} ${a[a.length-1]>0?'+':''}${a[a.length-1]}</span></div><p class="nbn">Écart de points cumulé sur les 10 derniers matchs : la courbe monte quand l’équipe gagne avec de la marge.</p>`}
+
+// ================= TENNIS =================
+let TN=null,tnJour=null,tnTourF='all',tnId=null;const TS={tab:'cles',w:'an',ln:null,ap:0,hw:'an'};
+const FLAG={ITA:'🇮🇹',ESP:'🇪🇸',FRA:'🇫🇷',USA:'🇺🇸',GER:'🇩🇪',GBR:'🇬🇧',SRB:'🇷🇸',DEN:'🇩🇰',RUS:'🇷🇺',AUS:'🇦🇺',ARG:'🇦🇷',CAN:'🇨🇦',GRE:'🇬🇷',NOR:'🇳🇴',POL:'🇵🇱',CZE:'🇨🇿',BUL:'🇧🇬',CRO:'🇭🇷',JPN:'🇯🇵',CHN:'🇨🇳',KAZ:'🇰🇿',CHI:'🇨🇱',BRA:'🇧🇷',NED:'🇳🇱',BEL:'🇧🇪',SUI:'🇨🇭',AUT:'🇦🇹',SWE:'🇸🇪',FIN:'🇫🇮',POR:'🇵🇹',HUN:'🇭🇺',ROU:'🇷🇴',UKR:'🇺🇦',BLR:'🇧🇾',SVK:'🇸🇰',SLO:'🇸🇮',TUN:'🇹🇳',EGY:'🇪🇬',RSA:'🇿🇦',KOR:'🇰🇷',IND:'🇮🇳',MEX:'🇲🇽',COL:'🇨🇴',PER:'🇵🇪',URU:'🇺🇾',ECU:'🇪🇨',BOL:'🇧🇴',BIH:'🇧🇦',MON:'🇲🇨',LAT:'🇱🇻',LTU:'🇱🇹',EST:'🇪🇪',GEO:'🇬🇪',ARM:'🇦🇲',TUR:'🇹🇷',ISR:'🇮🇱',IRL:'🇮🇪',NZL:'🇳🇿',TPE:'🇹🇼',THA:'🇹🇭',PHI:'🇵🇭',UZB:'🇺🇿',CYP:'🇨🇾',MAR:'🇲🇦',LUX:'🇱🇺',ISL:'🇮🇸',DOM:'🇩🇴',PAR:'🇵🇾',VEN:'🇻🇪',HKG:'🇭🇰',MDA:'🇲🇩',MKD:'🇲🇰',MNE:'🇲🇪',ALB:'🇦🇱',JOR:'🇯🇴',LBN:'🇱🇧',PUR:'🇵🇷',CRC:'🇨🇷',GUA:'🇬🇹',ESA:'🇸🇻',TTO:'🇹🇹',BAR:'🇧🇧',BAH:'🇧🇸',AZE:'🇦🇿',KGZ:'🇰🇬',VIE:'🇻🇳',INA:'🇮🇩',MAS:'🇲🇾',SGP:'🇸🇬',PAK:'🇵🇰',QAT:'🇶🇦',UAE:'🇦🇪'};
+const SURFN={hard:'Dur',clay:'Terre',grass:'Gazon',carpet:'Moquette'};
+const LVN={G:'Grand Chelem',M:'Masters 1000',F:'Finals',D:'Coupe Davis',A:'ATP',P:'Premier',PM:'Premier Mand.',I:'International',O:'JO',W:'WTA'};
+const tnFl=c=>FLAG[c]||`<small>${c||''}</small>`;
+const tnD=t=>!t?'':new Date(t).toLocaleDateString('en-CA',{timeZone:'Europe/Paris'});
+const tnDt=d=>nbFr(d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6),{day:'numeric',month:'short',year:'numeric'});
+const tnNum=x=>x==null?'–':String(x).replace('.',',');
+const tnPc=x=>x==null?'–':tnNum(Math.round(x))+' %';
+const tnWL=w=>w&&w[0]+w[1]?Math.round(100*w[0]/(w[0]+w[1])):null;
+const tnJ=(m,i)=>TN.joueurs[m.k[i]];
+const tnRd=r=>{r=r||'';const m=r.match(/Round of (\d+)/);if(m)return (+m[1]/2)+'e de finale';return ({'Final':'Finale','Semifinal':'Demi-finale','Semifinals':'Demi-finale','Quarterfinal':'Quart de finale','Quarterfinals':'Quart de finale','1st Round':'1er tour','2nd Round':'2e tour','3rd Round':'3e tour','4th Round':'4e tour','Round Robin':'Poules'})[r]||r};
+const tnRdS=r=>({'Finale':'F','Demi-finale':'½','Quart de finale':'¼'})[tnRd(r)]||'';
+const tnNm=n=>{const p=(n||'').split(' ');return p.length>1?p.slice(1).join(' '):n};
+const tnRk=r=>r?'#'+Math.round(r):'';
+function tnLoad(cb){
+ if(TN){cb();return}
+ app.innerHTML=entete('tennis')+`<p class="mut" style="margin-top:14px">Chargement…</p>`;
+ fetch('tennis.json?'+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{TN=j;cb()}).catch(()=>{TN={matchs:[],joueurs:{},erreurs:['tennis.json introuvable']};cb()})}
+function tennis(garder){tnLoad(()=>tnListe(garder))}
+function tnListe(garder){
+ const auj=tnD(new Date());
+ if(!tnJour)tnJour=auj;
+ const strip=`<nav class="nbday">${[-1,0,1,2].map(k=>{const d=nbJ(auj,k);return`<button aria-pressed="${tnJour==d}" onclick="tnJour='${d}';tennis(1)">${nbFr(d,{weekday:'short'})}<b>${+d.slice(8)}</b>${nbFr(d,{month:'short'})}</button>`}).join('')}</nav>`;
+ const filtre=`<div class="nbtabs">${[['all','Tous'],['atp','ATP'],['wta','WTA']].map(([v,t])=>`<button aria-selected="${tnTourF==v}" onclick="tnTourF='${v}';tennis(1)">${t}</button>`).join('')}</div>`;
+ const jm=TN.matchs.filter(m=>tnD(m.t)==tnJour&&(tnTourF=='all'||m.tour==tnTourF));
+ let corps;
+ if(!TN.matchs.length)corps=`<div class="card"><h3>Pas encore de données</h3><p class="mut">Le robot n’a pas encore rempli <b>tennis.json</b>. Lance « Run workflow » dans l’onglet Actions du dépôt.${TN.erreurs&&TN.erreurs.length?'<br><br>Message du robot : '+TN.erreurs.join(' ; '):''}</p></div>`;
+ else if(!jm.length)corps=`<div class="card"><p class="mut">Aucun match de simple ce jour-là.</p></div>`;
+ else{const g={};jm.forEach(m=>(g[m.tn+'|'+m.tour]=g[m.tn+'|'+m.tour]||[]).push(m));
+  corps=`<div class="dk" style="margin-top:6px">${jm.length} match${jm.length>1?'s':''} · ${nbFr(tnJour,{weekday:'long',day:'numeric',month:'long'})}</div>`+Object.values(g).sort((a,b)=>a[0].t.localeCompare(b[0].t)).map(ms=>{const m=ms[0];
+   return`<div class="tnt"><b>${m.tn}</b><span>${m.tour.toUpperCase()}</span><span class="tns ${m.surf}">${SURFN[m.surf]}</span></div>`+ms.sort((a,b)=>a.t.localeCompare(b.t)).map(tnCarte).join('')}).join('')}
+ app.innerHTML=entete('tennis')+strip+filtre+corps+foot;if(!garder)scrollTo(0,0)}
+function tnDots(j,n){return j?j.l20.slice(0,n).reverse().map(r=>`<i class="${r[3]?'V':'D'}">${r[3]?'V':'D'}</i>`).join(''):''}
+function tnCarte(m){
+ const fini=m.s=='post',enc=m.s=='in',p=m.pr;
+ const ligne=i=>{const j=m.k?tnJ(m,i):null,ioc=j?j.ioc:'';const sc=m.sc?m.sc.split(' ').map(s=>s.split('-')[i]).join(' '):'';
+  return`<div class="nbl2"><span class="tnfl">${j?tnFl(ioc):''}</span><b>${m.nm[i]}</b><small>${j?tnRk(j.rk):''}</small>${fini||enc?'':`<span class="nbd5">${tnDots(j,5)}</span>`}${fini||enc?`<em class="${fini&&m.g==i?'g':''}">${sc}</em>`:''}</div>`};
+ const fa=p==null?null:p>=.5?0:1,pf=p==null?0:Math.round((p>=.5?p:1-p)*100);
+ const droite=fini?'<span class="nbfin">Terminé</span>':enc?'<span class="nbfin" style="color:#3ddc84">En direct</span>':p==null?'<span class="nbfin">–</span>':`<div class="nbpr"><b>${pf} %</b><small>${tnNm(m.nm[fa])}</small><div><span style="width:${pf}%;background:${fa==0?'#ff6a1f':'#7c5cff'}"></span></div></div>`;
+ return`<button class="nbm" onclick="tnOuvrir('${m.i}')"><div class="nbhr">${nbHeure(m.t)}<small>${tnRdS(m.rd)}</small></div><div class="nbeq">${ligne(0)}${ligne(1)}</div>${droite}</button>`}
+function tnOuvrir(id){tnId=id;TS.tab='cles';TS.ln=null;TS.hl=null;TS.al=null;TS.ap=0;tnFiche()}
+function tnSet(k,v){TS[k]=v;const y=scrollY;tnFiche(1);scrollTo(0,y)}
+const tnTabs=(k,opts)=>`<div class="nbtabs">${opts.map(([v,t])=>`<button aria-selected="${TS[k]==v}" onclick="tnSet('${k}',${typeof v=='number'?v:`'${v}'`})">${t}</button>`).join('')}</div>`;
+function tnRow(lb,a,b,o){o=o||{};const f=o.f||tnNum,s=o.lo?-1:1;
+ const ok=a!=null&&b!=null&&a!=b,ga=ok&&(a-b)*s>0,gb=ok&&(b-a)*s>0;
+ const x=o.lo?b:a,y=o.lo?a:b,tot=(x||0)+(y||0),pa=ok&&tot>0?Math.max(10,Math.min(90,100*x/tot)):50;
+ return`<div class="tnr"><div class="lb">${lb}</div><div class="vv"><div><b class="${ga?'g':''}">${f(a)}</b>${o.sa?`<small>${o.sa}</small>`:''}</div><div><b class="${gb?'g':''}">${f(b)}</b>${o.sb?`<small>${o.sb}</small>`:''}</div></div><div class="tnb"><span style="width:${pa}%"></span></div></div>`}
+const tnHdr=t=>`<div class="nbsub">${t}</div>`;
+function tnFiche(garder){
+ const m=TN.matchs.find(x=>x.i==tnId);if(!m){tennis();return}
+ const A=m.k?tnJ(m,0):null,B=m.k?tnJ(m,1):null,n=m.nm.map(tnNm);
+ const hero=`<div class="nbhero"><div>${A?`<div class="tnbig">${tnFl(A.ioc)}</div>`:''}<b>${m.nm[0]}</b><small>${A?[tnRk(A.rk),A.ag?Math.round(A.ag)+' ans':''].filter(Boolean).join(' · '):'Hors base'}</small></div><div class="mid">${m.s=='post'?'Fin':nbHeure(m.t)}<small>${tnRd(m.rd)}</small></div><div>${B?`<div class="tnbig">${tnFl(B.ioc)}</div>`:''}<b>${m.nm[1]}</b><small>${B?[tnRk(B.rk),B.ag?Math.round(B.ag)+' ans':''].filter(Boolean).join(' · '):'Hors base'}</small></div></div>`;
+ const meta=`<p class="mut" style="margin:12px 0 0">${m.tour.toUpperCase()} · ${m.tn} · ${SURFN[m.surf]}${m.lv&&LVN[m.lv]?' · '+LVN[m.lv]:''} · ${nbFr(tnD(m.t),{weekday:'long',day:'numeric',month:'long'})}</p>`;
+ let corps;
+ if(!A||!B)corps=`<div class="card" style="margin-top:12px"><p class="mut">Un des joueurs n’est pas dans la base de résultats (qualifié, jeune joueur ou nom différent). Pas d’analyse pour ce match.${TN.diag?'':''}</p></div>`;
+ else{
+  const p=m.pr,fa=p>=.5?0:1,pf=Math.round((p>=.5?p:1-p)*100),F=fa?B:A,O=fa?A:B;
+  const raisons=[];
+  if(F.es>O.es)raisons.push(`il est mieux classé sur ${SURFN[m.surf].toLowerCase()} (Elo ${F.es} contre ${O.es}, notre classement maison)`);
+  if(F.idx!=null&&O.idx!=null&&F.idx>O.idx+3)raisons.push(`il est en meilleure forme (${Math.round(F.idx)} % contre ${Math.round(O.idx)} %)`);
+  const mot=pf>=68?'Net avantage':pf>=58?'Avantage':'Léger avantage';
+  const verdict=`<div class="nbpap"><b>${mot} à ${m.nm[fa]} (${pf} %)</b><p>${raisons.length?'Car '+raisons.join(', et ')+'. ':''}${pf<62?'Ça s’annonce serré : rien n’est joué sur un seul match.':''}</p></div>`;
+  const tabs=[['cles','⭐ Facteurs clés'],['forme','📈 Forme'],['stats','🧭 Stats comparées'],['h2h','🤝 H2H'],['bilan','📊 Bilan'],['tournoi','🏆 Tournoi'],['meteo','🌤 Météo'],['ann','📐 Stats annexes'],['aces','💥 Aces']];
+  const T={cles:tnCles,forme:tnForme,stats:tnStats,h2h:tnH2H,bilan:tnBilan,tournoi:tnTournoi,meteo:tnMeteo,ann:tnAnn,aces:tnAces}[TS.tab];
+  corps=verdict+`<div class="nbtabs tnmain">${tabs.map(([v,t])=>`<button aria-selected="${TS.tab==v}" onclick="tnSet('tab','${v}')">${t}</button>`).join('')}</div><div class="card">${T(m,A,B,n)}</div>`}
+ app.innerHTML=`<button class="back" onclick="tennis(1)">Retour aux matchs</button>${meta}<div style="margin-top:10px">${hero}</div>${corps}<p class="nbn">Analyse statistique tirée des résultats ATP/WTA (Jeff Sackmann, CC BY-NC-SA) : estimation maison, pas un conseil de pari. Les cotes ne sont pas disponibles gratuitement. 18+.</p>`;
+ if(!garder)scrollTo(0,0)}
+function tnCles(m,A,B,n){
+ const tr=j=>{let w=0,l=0;Object.values(j.tr).forEach(y=>{w+=y[0][0];l+=y[0][1]});return[w,l]};
+ const ta=tr(A),tb=tr(B),ca=A.car[m.surf]||[0,0],cb=B.car[m.surf]||[0,0];
+ const h=m.h2h||[],ha=h.filter(x=>x[4]).length,hb=h.length-ha;
+ return tnRow('Elo '+SURFN[m.surf].toLowerCase(),A.es,B.es,{f:x=>x})+tnRow('Elo général',A.ea,B.ea,{f:x=>x})+tnRow('Forme récente',A.idx,B.idx,{f:tnPc})
+ +tnRow('% de victoires sur '+SURFN[m.surf].toLowerCase(),tnWL(ca),tnWL(cb),{f:tnPc,sa:ca[0]+'-'+ca[1],sb:cb[0]+'-'+cb[1]})
+ +tnRow('% de victoires, 52 semaines',tnWL(A.f.an),tnWL(B.f.an),{f:tnPc,sa:A.f.an[0]+'-'+A.f.an[1],sb:B.f.an[0]+'-'+B.f.an[1]})
+ +tnRow('Face au Top 50, 52 semaines',tnWL(A.f.t50),tnWL(B.f.t50),{f:tnPc,sa:A.f.t50[0]+'-'+A.f.t50[1],sb:B.f.t50[0]+'-'+B.f.t50[1]})
+ +(ta[0]+ta[1]+tb[0]+tb[1]?tnRow('% de victoires au tournoi',tnWL(ta),tnWL(tb),{f:tnPc,sa:ta[0]+'-'+ta[1],sb:tb[0]+'-'+tb[1]}):'')
+ +tnRow('Face-à-face ('+h.length+')',ha,hb,{f:x=>x})
+ +`<p class="nbn">Elo : classement maison calculé sur tous les matchs (ATP/WTA) de ces 12 dernières années, par surface et général. Vert = le meilleur des deux.</p>`}
+function tnMatchs(j,n){return j.l20.map(r=>`<div class="nbgm tng"><span class="${r[3]?'w':'l'}">${r[3]?'V':'D'}</span><span>${tnNm(r[1])}${r[2]?` <small class="mut">${tnRk(r[2])}</small>`:''}<br><small class="mut">${tnDt(r[0])} · ${r[6]} · ${SURFN[r[5]]}</small></span><b>${r[4]}</b></div>`).join('')}
+function tnChart(a,b){
+ const all=a.concat(b);if(all.length<4)return'';const mn=Math.max(0,Math.min(...all)-8),mx=Math.min(100,Math.max(...all)+8);
+ const pt=(arr,i)=>{const x=10+300*(arr.length-1-i>=0?(30-1-(arr.length-1-i))/29:0),y=10+110*(1-(arr[i]-mn)/(mx-mn||1));return x.toFixed(1)+','+y.toFixed(1)};
+ const pl=(arr,c)=>`<polyline fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round" points="${arr.map((_,i)=>pt(arr,i)).join(' ')}"/>`;
+ const g=[0,1,2,3].map(k=>{const v=mn+(mx-mn)*k/3,y=10+110*(1-k/3);return`<line x1="10" x2="310" y1="${y}" y2="${y}" stroke="#26262e"/><text x="0" y="${y-2}" fill="#8c88b8" font-size="8">${Math.round(v)}%</text>`}).join('');
+ return`<svg viewBox="0 0 320 130" style="width:100%">${g}${pl(a,'#ff6a1f')}${pl(b,'#7c5cff')}</svg>`}
+function tnForme(m,A,B,n){
+ const ln=(j,c)=>`<div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px"><b>${tnNm(j.n)}</b><span class="nbp" style="color:${c}">⚡ ${j.idx==null?'–':Math.round(j.idx)+' %'}</span></div><div class="nbd5" style="margin-top:4px">${j.l20.slice(0,10).map(r=>`<i class="${r[3]?'V':'D'}" style="width:24px;height:24px;line-height:24px;font-size:11px;margin-right:4px">${r[3]?'V':'D'}</i>`).join('')}</div>`;
+ const rows=[['10 derniers matchs','10'],['20 derniers matchs','20'],['52 dernières semaines','an'],['Sur '+SURFN[m.surf].toLowerCase()+', 52 semaines','sf'],['Face au Top 50, 52 semaines','t50']];
+ const cell=w=>`<td><b>${tnPc(tnWL(w))}</b><br><small class="mut">${w[0]}-${w[1]}</small></td>`;
+ return ln(A,'#ff6a1f')+ln(B,'#7c5cff')+`<p class="nbn">Pastilles : les 10 derniers matchs, le plus récent à gauche. L’indice ⚡ donne plus de poids aux matchs récents.</p>`
+ +`<table class="nbtb" style="margin-top:12px"><tr><th>${n[0]}</th><th style="text-align:center">victoires</th><th>${n[1]}</th></tr>${rows.map(([t,k])=>`<tr>${cell(A.f[k]).replace('<td>','<td style="text-align:left">')}<td style="text-align:center" class="mut">${t}</td>${cell(B.f[k])}</tr>`).join('')}</table>`
+ +tnHdr('Courbe de forme')+tnChart(A.roll,B.roll)+`<div class="nbleg"><span><i style="background:#ff6a1f"></i>${n[0]}</span><span><i style="background:#7c5cff"></i>${n[1]}</span></div><p class="nbn">Part de victoires sur une fenêtre glissante de 20 matchs, les 30 derniers matchs de chacun.</p>`
+ +tnHdr('20 derniers matchs · '+n[0])+tnMatchs(A,n)+tnHdr('20 derniers matchs · '+n[1])+tnMatchs(B,n)}
+const tnWin=m=>tnTabs('w',[['an','52 semaines'],['sf','Sur '+SURFN[m.surf].toLowerCase()+' · 3 ans'],['car','Carrière']]);
+function tnRadar(a,b){
+ const ax=[['Service','hold'],['Aces','ace'],['2e balle','f2w'],['Breaks sauvés','bps'],['Set décisif','dec'],['Tie-breaks','tbp'],['Breaks','rgw'],['Retour','rpw']];
+ const cx=150,cy=125,R=82,pos=(i,v)=>{const t=i*Math.PI/4;return[cx+R*v/100*Math.sin(t),cy-R*v/100*Math.cos(t)]};
+ const ring=k=>`<polygon fill="none" stroke="#26262e" points="${ax.map((_,i)=>pos(i,k).join(',')).join(' ')}"/>`;
+ const poly=(no,c)=>`<polygon fill="${c}" fill-opacity=".22" stroke="${c}" stroke-width="2" points="${ax.map(([,k],i)=>pos(i,no[k]==null?0:no[k]).join(',')).join(' ')}"/>`;
+ const lab=ax.map(([t,k],i)=>{const[x,y]=pos(i,122),an=Math.abs(x-cx)<8?'middle':x>cx?'start':'end';return`<text x="${x}" y="${y}" text-anchor="${an}" fill="#f4f4f6" font-size="10" font-weight="700">${t}</text><text x="${x}" y="${y+11}" text-anchor="${an}" font-size="10" font-weight="800"><tspan fill="#ff6a1f">${a[k]==null?'–':a[k]}</tspan><tspan fill="#8c88b8"> · </tspan><tspan fill="#a99bff">${b[k]==null?'–':b[k]}</tspan></text>`}).join('');
+ return`<svg viewBox="0 0 300 250" style="width:100%">${[25,50,75,100].map(ring).join('')}${ax.map((_,i)=>`<line x1="${cx}" y1="${cy}" x2="${pos(i,100)[0]}" y2="${pos(i,100)[1]}" stroke="#26262e"/>`).join('')}${poly(a,'#ff6a1f')}${poly(b,'#7c5cff')}${lab}</svg>`}
+function tnStats(m,A,B,n){
+ const a=A.st[TS.w],b=B.st[TS.w];
+ if(a.ns<5&&b.ns<5)return tnWin(m)+`<p class="mut">Pas assez de matchs avec statistiques sur cette période.</p>`;
+ const r=(t,k,lo)=>tnRow(t,a.ns>=5?a[k]:null,b.ns>=5?b[k]:null,{f:tnPc,lo,sa:a.no[k]!=null?'note '+a.no[k]:'',sb:b.no[k]!=null?'note '+b.no[k]:''});
+ const dn=x=>x.decw+x.decl;
+ return tnWin(m)+`<div class="nbleg" style="margin:0 0 4px"><span><i style="background:#ff6a1f"></i>${n[0]}</span><span><i style="background:#7c5cff"></i>${n[1]}</span></div>`+tnRadar(a.no,b.no)
+ +`<p class="nbn" style="text-align:center">Notes sur 100 face aux autres joueurs du circuit (52 dernières semaines) : 50 = la moyenne, 80 = parmi les 20 % meilleurs. Matchs avec stats : ${a.ns} · ${b.ns}.</p>`
+ +tnHdr('Au service')+r('Jeux de service gagnés','hold')+r('Aces (des points au service)','ace')+r('Doubles fautes','df',1)+r('1res balles dans le terrain','f1in')+r('Points gagnés sur 1re balle','f1w')+r('Points gagnés sur 2e balle','f2w')+r('Balles de break sauvées','bps')
+ +tnHdr('En retour')+r('Jeux de retour gagnés','rgw')+r('Points gagnés en retour','rpw')+r('Retour sur 1re balle','r1w')+r('Retour sur 2e balle','r2w')+r('Balles de break converties','bpc')
+ +tnHdr('Moments clés')+r('Tie-breaks gagnés','tbp')+tnRow('Sets décisifs gagnés',dn(a)>=3?100*a.decw/dn(a):null,dn(b)>=3?100*b.decw/dn(b):null,{f:tnPc,sa:a.decw+'-'+a.decl,sb:b.decw+'-'+b.decl})
+ +`<p class="nbn">Vert = le meilleur des deux. Stats de service disponibles pour une grande partie des matchs ATP/WTA.</p>`}
+function tnH2H(m,A,B,n){
+ const h=m.h2h||[];if(!h.length)return`<p class="mut">Ces deux joueurs ne se sont jamais affrontés (dans les résultats des 12 dernières années).</p>`;
+ const ha=h.filter(x=>x[4]).length,hb=h.length-ha;
+ const bs=['hard','clay','grass'].map(s=>{const x=h.filter(y=>y[2]==s);return x.length?[SURFN[s],x.filter(y=>y[4]).length,x.filter(y=>!y[4]).length]:null}).filter(Boolean);
+ return`<div class="tnh2"><div><b>${ha}</b><small>${n[0]}</small></div><div class="mut">${h.length} match${h.length>1?'s':''}</div><div><b>${hb}</b><small>${n[1]}</small></div></div>`
+ +bs.map(([s,a,b])=>`<div class="tnsl"><b>${a}</b><span class="mut">${s}</span><b>${b}</b></div>`).join('')
+ +tnHdr('Leurs matchs')+h.map(x=>`<div class="nbgm tng"><span class="${x[4]?'w':'l'}">${x[4]?'V':'D'}</span><span>${x[1]} <small class="mut">${x[3]}</small><br><small class="mut">${tnDt(x[0])} · ${SURFN[x[2]]}</small></span><b>${x[5]}</b></div>`).join('')+`<p class="nbn">V = victoire de ${n[0]}. La date est celle du début du tournoi.</p>`}
+function tnBilan(m,A,B,n){
+ const blk=(j,nom)=>{const ys=Object.keys(j.sais).slice(0,9),c=(w,on)=>w?`<td ${on?'style="background:rgba(255,106,31,.13)"':''}><b class="${tnWL(w)>=55?'wv':tnWL(w)<45?'lv':''}">${tnWL(w)}%</b><br><small class="mut">${w[0]}-${w[1]}</small></td>`:`<td class="mut">–</td>`;
+  return tnHdr(nom)+`<table class="nbtb"><tr><th>Année</th><th>Total</th><th>Terre</th><th>Dur</th><th>Gazon</th></tr>${ys.map(y=>{const s=j.sais[y];return`<tr><td><b>${y}</b></td>${c(s.t)}${c(s.clay,m.surf=='clay')}${c(s.hard,m.surf=='hard')}${c(s.grass,m.surf=='grass')}</tr>`}).join('')}</table>`};
+ return`<p class="nbn" style="margin:0 0 6px">Tous matchs du circuit principal (ATP ou WTA), hors qualifications et Challengers. La colonne de la surface du jour est en surbrillance.</p>`+blk(A,m.nm[0])+blk(B,m.nm[1])}
+function tnTournoi(m,A,B,n){
+ const bloc=(j,nom)=>{const ys=Object.keys(j.tr);if(!ys.length)return`<div class="card" style="background:#101014"><b>${nom}</b><p class="mut" style="margin-top:6px">Aucun match recensé dans ce tournoi.</p></div>`;
+  let w=0,l=0;ys.forEach(y=>{w+=j.tr[y][0][0];l+=j.tr[y][0][1]});
+  return`<div class="card" style="background:#101014"><b>${nom}</b><div class="nbpap" style="margin:10px 0"><b>${tnPc(tnWL([w,l]))}</b><p>${w}V - ${l}D · ${ys.length} édition${ys.length>1?'s':''}</p></div>`+ys.map(y=>`<details class="nbd" style="margin-bottom:6px"><summary style="padding:10px 12px;font-size:14px">${y}<span class="nbp">${j.tr[y][0][0]}V - ${j.tr[y][0][1]}D</span></summary><div class="nbc">${j.tr[y][1].map(r=>`<div class="nbgm tng"><span class="${r[3]?'w':'l'}">${r[3]?'V':'D'}</span><span>${tnNm(r[1])}${r[2]?` <small class="mut">${tnRk(r[2])}</small>`:''}<br><small class="mut">${r[0]}</small></span><b>${r[4]}</b></div>`).join('')}</div></details>`).join('')+`</div>`};
+ return`<p class="nbn" style="margin:0 0 8px">Historique à « ${m.tn} », toutes éditions confondues (12 dernières années).</p>`+bloc(A,m.nm[0])+bloc(B,m.nm[1])}
+function tnMeteo(m){
+ const x=m.me;if(!x)return`<p class="mut">Pas de météo pour ce match : la ville du tournoi n’est pas dans ma liste, ou le match est déjà joué.</p>`;
+ const t=(e,v,l,s)=>`<div class="tile"><div style="font-size:26px">${e}</div><b>${v}</b><span class="mut">${l}</span>${s?`<br><small class="mut">${s}</small>`:''}</div>`;
+ return`<div class="dk" style="margin-top:0">Météo prévue vers ${x.hr}:00 (heure locale du lieu, à 1 h près)</div><div class="tiles">${t(x.t>=28?'☀️':x.t<=12?'🥶':'🌤',x.t+' °C',x.t>=28?'Chaud':x.t<=12?'Frais':'Tempéré')}${t('💨',x.v+' km/h',x.v>=25?'Fort':x.v>=12?'Modéré':'Faible','rafales '+x.r+' km/h')}${t(x.h<=30?'🌵':'💧',x.h+' %',x.h<=30?'Sec':x.h>=70?'Humide':'Normal')}</div><p class="nbn">Source : Open-Meteo. Le bilan des joueurs selon la température n’est pas disponible : les résultats gratuits ne contiennent pas la météo des matchs passés. Sur dur, la chaleur et le vent favorisent souvent les gros serveurs.</p>`}
+const tnGm=sc=>{let gw=0,gl=0,ns=0;(sc.match(/\d+-\d+/g)||[]).forEach(s=>{const[a,b]=s.split('-');gw+=+a;gl+=+b;ns++});return[gw,gl,ns]};
+function tnAnn(m,A,B,n){
+ const a=A.st[TS.w],b=B.st[TS.w],r=(t,k,o)=>tnRow(t,a[k],b[k],Object.assign({f:tnPc},o||{}));
+ const w1=(x,y)=>x[0]+x[1]?100*x[0]/(x[0]+x[1]):null;
+ const ga=A.l20.map(r=>tnGm(r[4])),gb=B.l20.map(r=>tnGm(r[4]));
+ const L=TS.ln!=null?TS.ln:21.5,mar=TS.hl!=null?TS.hl:2.5;
+ const lignes=[18.5,19.5,20.5,21.5,22.5,23.5,24.5,25.5],hs=[1.5,2.5,3.5,4.5,5.5];
+ const sh=(arr,f)=>arr.length?Math.round(100*arr.filter(f).length/arr.length):null;
+ return tnWin(m)+tnHdr('Sets et momentum')+r('Gagne le 1er set','s1')+r('Sets secs (si victoire)','sec')
+ +tnRow('Après 1er set gagné',w1(a.w1),w1(b.w1),{f:tnPc,sa:a.w1[0]+'V-'+a.w1[1]+'D',sb:b.w1[0]+'V-'+b.w1[1]+'D'})+tnRow('Après 1er set perdu',w1(a.l1),w1(b.l1),{f:tnPc,sa:a.l1[0]+'V-'+a.l1[1]+'D',sb:b.l1[0]+'V-'+b.l1[1]+'D'})
+ +tnHdr('Jeux')+tnRow('Jeux gagnés / set',a.gws,b.gws)+tnRow('Jeux total / set',a.gps,b.gps)+tnRow('Jeux / match',a.gpm,b.gpm)+tnRow('Marge jeux / match',a.marg,b.marg,{f:x=>x==null?'–':(x>0?'+':'')+tnNum(x)})
+ +tnHdr('Tie-breaks')+r('% sets au tie-break','tbs')+r('% tie-breaks gagnés','tbp')+r('Tie-break dans le match','tbm')
+ +tnHdr('Format')+r('Matchs en 3 sets (matchs en 2 sets gagnants)','three')+tnRow('Bilan au set décisif',a.decw+a.decl?100*a.decw/(a.decw+a.decl):null,b.decw+b.decl?100*b.decw/(b.decw+b.decl):null,{f:tnPc,sa:a.decw+'V-'+a.decl+'D',sb:b.decw+'V-'+b.decl+'D'})
+ +tnHdr('Lignes de jeux · 20 derniers matchs')+`<p class="nbn" style="margin:0 0 6px">Total de jeux du match : part des 20 derniers matchs au-dessus de la ligne.</p><div class="nbtabs">${lignes.map(v=>`<button aria-selected="${L==v}" onclick="tnSet('ln',${v})">+${tnNum(v)}</button>`).join('')}</div>`
+ +tnRow('Matchs avec +'+tnNum(L)+' jeux',sh(ga,x=>x[0]+x[1]>L),sh(gb,x=>x[0]+x[1]>L),{f:tnPc})
+ +`<p class="nbn" style="margin:14px 0 6px">Handicap : part des matchs avec au moins ce nombre de jeux d’avance (victoire par plus que la ligne).</p><div class="nbtabs">${hs.map(v=>`<button aria-selected="${mar==v}" onclick="tnSet('hl',${v})">−${tnNum(v)}</button>`).join('')}</div>`
+ +tnRow('Couvre −'+tnNum(mar),sh(ga,x=>x[0]-x[1]>mar),sh(gb,x=>x[0]-x[1]>mar),{f:tnPc})}
+function tnPmf(mu,v){const out=[];const N=60;
+ if(v>mu*1.02){const r=mu*mu/(v-mu),p=r/(r+mu);let q=Math.pow(p,r);for(let k=0;k<N;k++){out.push(q);q*=(k+r)/(k+1)*(1-p)}}
+ else{let q=Math.exp(-mu);for(let k=0;k<N;k++){out.push(q);q*=mu/(k+1)}}
+ const s=out.reduce((a,b)=>a+b,0);return out.map(x=>x/s)}
+const tnOver=(pm,l)=>pm.reduce((s,p,k)=>s+(k>l?p:0),0);
+function tnQ(pm,q){let c=0;for(let k=0;k<pm.length;k++){c+=pm[k];if(c>=q)return k}return pm.length-1}
+function tnAces(m,A,B,n){
+ if(!m.ac||!m.ac[0]||!m.ac[1])return`<p class="mut">Pas assez de matchs avec statistiques de service pour estimer les aces.</p>`;
+ const J=[A,B],i=TS.ap,j=J[i],mu=m.ac.map(x=>x[0]),pm=m.ac.map(x=>tnPmf(x[0],x[1]));
+ const base=Math.max(0.5,Math.round(mu[i]-0.5)+0.5),L=TS.al!=null&&TS.alp==i?TS.al:base;
+ const last=j.ac.slice(0,10).reverse(),mx=Math.max(L+2,...last.map(r=>r[2]),1);
+ const bars=last.map(r=>{const h=Math.max(4,100*r[2]/mx);return`<div class="tnbar"><small>${r[2]}</small><span style="height:${h}px;background:${r[2]>L?'#3ddc84':'#ff5a5f'}"></span><em>${tnNm(r[1]).slice(0,3).toUpperCase()}</em><small class="mut">${r[0].slice(6)}/${r[0].slice(4,6)}</small></div>`}).join('');
+ const lineY=100*L/mx;
+ const rep=k=>{const x=j.ac.slice(0,k);return x.length?Math.round(100*x.filter(r=>r[2]>L).length/x.length):null};
+ const ln5=[base-2,base-1,base,base+1,base+2].filter(v=>v>=0.5);
+ let pa=0,pt=0,pb=0;for(let x=0;x<60;x++)for(let y=0;y<60;y++){const p=pm[0][x]*pm[1][y];if(x>y)pa+=p;else if(x==y)pt+=p;else pb+=p}
+ const sm=mu[0]+mu[1],sv=m.ac[0][1]+m.ac[1][1],sd=Math.sqrt(sv);
+ const carte=(x,k)=>`<div class="nbpap" style="text-align:left;margin:8px 0"><b>${m.nm[k]}</b><div style="font:800 28px Figtree;color:#ff6a1f">≈ ${Math.round(mu[k])} <small class="mut" style="font-size:12px">aces attendus</small></div><p>8 fois sur 10 : entre ${tnQ(pm[k],.1)} et ${tnQ(pm[k],.9)}</p></div>`;
+ return`<p class="nbn" style="margin:0 0 8px">Aces match par match (matchs avec statistiques de service). Modèle : rythme d’aces du joueur sur ses 20 derniers matchs, ajusté selon les aces que l’adversaire concède en retour.</p>`
+ +tnTabs('ap',[[0,n[0]],[1,n[1]]])+`<div class="dk" style="margin:8px 0 6px">Ligne d’aces (${n[i]})</div><div class="nbtabs">${ln5.map(v=>`<button aria-selected="${L==v}" onclick="TS.alp=${i};tnSet('al',${v})">${tnNum(v)}${v==base?' · modèle':''}</button>`).join('')}</div>`
+ +(last.length?`<div class="tnbars" style="--ly:${lineY}px"><div class="tnly"><span>${tnNum(L)}</span></div>${bars}</div>`:'<p class="mut">Pas de statistiques détaillées récentes.</p>')
+ +`<div class="tiles" style="margin-top:12px">${[[5,'5 derniers'],[10,'10 derniers'],[20,'20 derniers']].map(([k,t])=>`<div class="tile"><b style="font-size:20px">${rep(k)==null?'–':rep(k)+' %'}</b><span class="mut" style="font-size:11px">${t}</span></div>`).join('')}</div><p class="nbn">Part des matchs au-dessus de ${tnNum(L)} aces.</p>`
+ +tnHdr('Aces attendus')+carte(A,0)+carte(B,1)
+ +`<div class="nbpap"><b>Total du match ≈ ${Math.round(sm)} aces</b><p>8 fois sur 10 : entre ${Math.max(0,Math.round(sm-1.28*sd))} et ${Math.round(sm+1.28*sd)}</p></div>`
+ +tnHdr('Qui en fera le plus ?')+`<div class="nbch"><div><span style="width:${Math.round(pa*100)}%;background:#ff6a1f"></span><span style="width:${Math.round(pt*100)}%;background:#6b6b78"></span><span style="width:${Math.round(pb*100)}%;background:#7c5cff"></span></div><p><span>${n[0]} ${Math.round(pa*100)} %</span><span>égalité ${Math.round(pt*100)} %</span><span>${n[1]} ${Math.round(pb*100)} %</span></p></div>`
+ +tnHdr('Plus de … aces ?')+[0,1].map(k=>`<div class="nbsub" style="margin:10px 0 4px;color:#f4f4f6">${n[k]}</div><div class="tiles">${[-1,0,1].map(d=>{const l=Math.max(0.5,Math.round(mu[k]-0.5)+0.5+d);return`<div class="tile"><span class="mut" style="font-size:11px">plus de ${tnNum(l)}</span><b style="font-size:20px">${Math.round(100*tnOver(pm[k],l))} %</b></div>`}).join('')}</div>`).join('')
+ +`<p class="nbn">Les cotes d’aces des bookmakers ne sont pas disponibles gratuitement : compare ces pourcentages (cote = 1 ÷ probabilité) à celles de ton site de paris.</p>`}
 
 function list(garder){
  const ordre=Object.keys(LGS);const brut=D[jour]||[];

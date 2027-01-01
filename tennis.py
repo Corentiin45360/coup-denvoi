@@ -1,0 +1,521 @@
+#!/usr/bin/env python3
+"""Statsco tennis : produit tennis.json (ATP + WTA).
+
+Sources (gratuites, sans clé) :
+ - Résultats détaillés : dépôts GitHub de Jeff Sackmann (tennis_atp / tennis_wta),
+   licence CC BY-NC-SA 4.0 : usage non commercial, avec mention de la source.
+ - Programme du jour : API publique d'ESPN (non officielle).
+ - Météo : Open-Meteo (sans clé).
+"""
+import bisect, csv, io, json, math, re, sys, unicodedata, urllib.request
+import datetime as dt
+from collections import defaultdict
+
+MAINT = dt.datetime.now(dt.timezone.utc)
+ANNEE = MAINT.year
+UA = {"User-Agent": "Mozilla/5.0 (Statsco robot)"}
+diag, erreurs = [], []
+
+
+def get(url, t=60):
+    req = urllib.request.Request(url, headers=UA)
+    with urllib.request.urlopen(req, timeout=t) as r:
+        return r.read().decode("utf-8", "replace")
+
+
+def norm(s):
+    s = unicodedata.normalize("NFKD", s or "").encode("ascii", "ignore").decode().lower()
+    return re.sub(r"[^a-z0-9]", "", s)
+
+
+def fl(x):
+    try:
+        return float(x)
+    except Exception:
+        return None
+
+
+def pc(a, b):
+    return round(100.0 * a / b, 1) if b else None
+
+
+ORD = {"R128": 1, "R64": 2, "R32": 3, "R16": 4, "QF": 5, "SF": 6, "F": 7, "RR": 3, "BR": 6, "ER": 0}
+SURF = {"Hard": "hard", "Clay": "clay", "Grass": "grass", "Carpet": "carpet"}
+
+# Villes des tournois (pour la météo) : clé = nom Sackmann normalisé
+COORD = {
+    "australianopen": (-37.82, 144.98), "brisbane": (-27.47, 153.03), "adelaide": (-34.93, 138.6),
+    "auckland": (-36.85, 174.76), "hongkong": (22.32, 114.17), "unitedcup": (-31.95, 115.86),
+    "rolandgarros": (48.85, 2.25), "wimbledon": (51.43, -0.21), "usopen": (40.75, -73.85),
+    "indianwells": (33.72, -116.31), "miami": (25.96, -80.24), "montecarlo": (43.74, 7.42),
+    "madrid": (40.42, -3.7), "rome": (41.93, 12.45), "cincinnati": (39.35, -84.27),
+    "toronto": (43.65, -79.38), "montreal": (45.5, -73.57), "shanghai": (31.23, 121.47),
+    "paris": (48.85, 2.37), "dubai": (25.2, 55.27), "doha": (25.29, 51.53), "rotterdam": (51.92, 4.48),
+    "acapulco": (16.85, -99.9), "barcelona": (41.39, 2.17), "halle": (52.06, 8.36), "queens": (51.49, -0.21),
+    "stuttgart": (48.78, 9.18), "hamburg": (53.55, 10.0), "basel": (47.56, 7.59), "vienna": (48.2, 16.37),
+    "beijing": (39.9, 116.4), "tokyo": (35.68, 139.69), "stockholm": (59.33, 18.07), "marseille": (43.3, 5.37),
+    "montpellier": (43.61, 3.88), "dallas": (32.78, -96.8), "delraybeach": (26.46, -80.07),
+    "buenosaires": (-34.6, -58.38), "rio": (-22.9, -43.2), "santiago": (-33.45, -70.67),
+    "munich": (48.14, 11.58), "geneva": (46.2, 6.14), "lyon": (45.76, 4.84), "estoril": (38.7, -9.4),
+    "eastbourne": (50.77, 0.28), "mallorca": (39.57, 2.65), "newport": (41.49, -71.31),
+    "washington": (38.9, -77.04), "atlanta": (33.75, -84.39), "winstonsalem": (36.1, -80.24),
+    "chengdu": (30.66, 104.07), "zhuhai": (22.27, 113.58), "seoul": (37.57, 126.98),
+    "antwerp": (51.22, 4.4), "metz": (49.12, 6.18), "sofia": (42.7, 23.32), "astana": (51.17, 71.43),
+    "cordoba": (-31.42, -64.18), "houston": (29.76, -95.37), "marrakech": (31.63, -8.0),
+    "bastad": (56.43, 12.85), "gstaad": (46.47, 7.28), "kitzbuhel": (47.45, 12.39), "umag": (45.43, 13.52),
+    "hertogenbosch": (51.69, 5.3), "nottingham": (52.95, -1.15), "berlin": (52.52, 13.4),
+    "linz": (48.3, 14.29), "strasbourg": (48.58, 7.75), "rabat": (34.02, -6.83), "bogota": (4.71, -74.07),
+    "charleston": (32.78, -79.93), "parma": (44.8, 10.33), "lausanne": (46.52, 6.63),
+    "canberra": (-35.28, 149.13), "sydney": (-33.87, 151.2), "melbourne": (-37.81, 144.96),
+    "pune": (18.52, 73.86), "tel-aviv": (32.08, 34.78), "telaviv": (32.08, 34.78), "cleveland": (41.5, -81.7),
+}
+
+PAYS_EMOJI = {}
+
+
+# ------------------------------------------------------------------ Sackmann
+def charge(tour):
+    rows = []
+    for y in range(ANNEE - 11, ANNEE + 1):
+        url = f"https://raw.githubusercontent.com/JeffSackmann/tennis_{tour}/master/{tour}_matches_{y}.csv"
+        try:
+            txt = get(url)
+        except Exception as e:
+            if y >= ANNEE - 1:
+                erreurs.append(f"{tour} {y} : {e}")
+            continue
+        rows += list(csv.DictReader(io.StringIO(txt)))
+    return rows
+
+
+def flip(sc):
+    return re.sub(r"(\d+)-(\d+)", lambda m: f"{m.group(2)}-{m.group(1)}", sc)
+
+
+def sets_of(sc, gagnant):
+    out = []
+    for a, b, t in re.findall(r"(\d+)-(\d+)(?:\((\d+)\))?", sc or ""):
+        a, b = int(a), int(b)
+        out.append((a, b, t != "") if gagnant else (b, a, t != ""))
+    return out
+
+
+def complet(s):
+    return max(s[0], s[1]) >= 6 and (abs(s[0] - s[1]) >= 2 or max(s[0], s[1]) == 7)
+
+
+STK = ("ace", "df", "svpt", "1stIn", "1stWon", "2ndWon", "SvGms", "bpSaved", "bpFaced")
+STN = ("ace", "df", "svpt", "s1in", "s1won", "s2won", "svgms", "bps", "bpf")
+
+
+def stats(r, p):
+    v = [fl(r.get(f"{p}_{k}")) for k in STK]
+    if any(x is None for x in v) or not v[2]:
+        return None
+    return dict(zip(STN, v))
+
+
+def prepare(rows, tour):
+    ms = []
+    for r in rows:
+        sc = (r.get("score") or "").strip()
+        td = r.get("tourney_date") or ""
+        if not sc or "W/O" in sc or "DEF" in sc or len(td) != 8:
+            continue
+        bo = int(fl(r.get("best_of")) or 3)
+        ms.append(dict(
+            ts=td, mn=int(fl(r.get("match_num")) or 0), ro=ORD.get(r.get("round"), 3), rd=r.get("round") or "",
+            tn=r.get("tourney_name") or "", lv=r.get("tourney_level") or "", surf=SURF.get(r.get("surface"), "hard"),
+            bo=bo, sc=sc, ret="RET" in sc,
+            wid=tour + (r.get("winner_id") or ""), lid=tour + (r.get("loser_id") or ""),
+            wn=r.get("winner_name") or "", ln=r.get("loser_name") or "",
+            wrk=fl(r.get("winner_rank")), lrk=fl(r.get("loser_rank")),
+            wioc=r.get("winner_ioc") or "", lioc=r.get("loser_ioc") or "",
+            wh=r.get("winner_hand") or "", lh=r.get("loser_hand") or "",
+            wht=fl(r.get("winner_ht")), lht=fl(r.get("loser_ht")),
+            wag=fl(r.get("winner_age")), lag=fl(r.get("loser_age")),
+            wst=stats(r, "w"), lst=stats(r, "l")))
+    ms.sort(key=lambda m: (m["ts"], m["ro"], m["mn"]))
+    return ms
+
+
+def elos(ms):
+    E, C, ES, CS = defaultdict(lambda: 1500.0), defaultdict(int), defaultdict(lambda: 1500.0), defaultdict(int)
+    for m in ms:
+        w, l, s = m["wid"], m["lid"], m["surf"]
+        for Ed, Cd, kw, kl in ((E, C, w, l), (ES, CS, (w, s), (l, s))):
+            ew = 1 / (1 + 10 ** ((Ed[kl] - Ed[kw]) / 400))
+            Kw = max(20, 250 / ((Cd[kw] + 5) ** 0.4))
+            Kl = max(20, 250 / ((Cd[kl] + 5) ** 0.4))
+            Ed[kw] += Kw * (1 - ew)
+            Ed[kl] -= Kl * (1 - ew)
+            Cd[kw] += 1
+            Cd[kl] += 1
+    return E, ES, CS
+
+
+def par_joueur(ms):
+    P, info, H, names = defaultdict(list), {}, defaultdict(list), {}
+    for m in ms:
+        for cote in ("w", "l"):
+            pid, opp = (m["wid"], m["lid"]) if cote == "w" else (m["lid"], m["wid"])
+            gag = cote == "w"
+            on = m["ln"] if gag else m["wn"]
+            P[pid].append(dict(
+                d=m["ts"], tn=m["tn"], lv=m["lv"], surf=m["surf"], rd=m["rd"], bo=m["bo"], w=gag,
+                opp=on, oid=opp, ork=m["lrk"] if gag else m["wrk"],
+                sc=m["sc"] if gag else flip(m["sc"]), sets=sets_of(m["sc"], gag), ret=m["ret"],
+                st=m["wst"] if gag else m["lst"], ost=m["lst"] if gag else m["wst"]))
+            info[pid] = dict(
+                n=m["wn"] if gag else m["ln"], ioc=m["wioc"] if gag else m["lioc"],
+                rk=m["wrk"] if gag else m["lrk"], h=m["wh"] if gag else m["lh"],
+                ht=m["wht"] if gag else m["lht"], ag=m["wag"] if gag else m["lag"], d=m["ts"])
+            names[pid] = info[pid]["n"]
+        H[tuple(sorted((m["wid"], m["lid"])))].append(m)
+    return P, info, H, names
+
+
+# ------------------------------------------------------------------ agrégats
+def agg(rs):
+    o = {"n": len(rs), "w": sum(1 for r in rs if r["w"])}
+    o["l"] = o["n"] - o["w"]
+    S = [r for r in rs if r["st"] and r["ost"]]
+    o["ns"] = len(S)
+
+    def sm(k, src="st"):
+        return sum(r[src][k] for r in S)
+
+    if S:
+        sv, s1, svg, bpf, bps = sm("svpt"), sm("s1in"), sm("svgms"), sm("bpf"), sm("bps")
+        osv, o1, o1w, o2w = sm("svpt", "ost"), sm("s1in", "ost"), sm("s1won", "ost"), sm("s2won", "ost")
+        osg, obf, obs = sm("svgms", "ost"), sm("bpf", "ost"), sm("bps", "ost")
+        o.update(
+            hold=pc(svg - (bpf - bps), svg), ace=pc(sm("ace"), sv), df=pc(sm("df"), sv), f1in=pc(s1, sv),
+            f1w=pc(sm("s1won"), s1), f2w=pc(sm("s2won"), sv - s1), bps=pc(bps, bpf),
+            rgw=pc(obf - obs, osg), rpw=pc(osv - o1w - o2w, osv), r1w=pc(o1 - o1w, o1),
+            r2w=pc(osv - o1 - o2w, osv - o1), bpc=pc(obf - obs, obf))
+    tbw = tbl = decw = decl = s1w = s1n = 0
+    w1, l1 = [0, 0], [0, 0]
+    gw = gl = nsets = tbsets = tbm = three = bo3 = sec = wins = 0
+    for r in rs:
+        sets = r["sets"]
+        cs = [s for s in sets if complet(s)]
+        gw += sum(s[0] for s in sets)
+        gl += sum(s[1] for s in sets)
+        nsets += len(sets)
+        tb = [s for s in sets if s[2]]
+        tbsets += len(tb)
+        tbm += 1 if tb else 0
+        for s in tb:
+            if s[0] > s[1]:
+                tbw += 1
+            else:
+                tbl += 1
+        need = (r["bo"] + 1) // 2
+        if cs:
+            gagne1 = cs[0][0] > cs[0][1]
+            s1n += 1
+            s1w += 1 if gagne1 else 0
+            (w1 if gagne1 else l1)[0 if r["w"] else 1] += 1
+        if len(cs) == 2 * need - 1:
+            if r["w"]:
+                decw += 1
+            else:
+                decl += 1
+        if r["bo"] == 3:
+            bo3 += 1
+            three += 1 if len(cs) == 3 else 0
+        if r["w"]:
+            wins += 1
+            sec += 1 if (len(cs) == need and all(s[0] > s[1] for s in cs)) else 0
+    n = len(rs)
+    o.update(tbw=tbw, tbl=tbl, decw=decw, decl=decl, s1=pc(s1w, s1n), w1=w1, l1=l1,
+             gpm=round((gw + gl) / n, 1) if n else None, gps=round((gw + gl) / nsets, 1) if nsets else None,
+             gws=round(gw / nsets, 1) if nsets else None,
+             marg=round((gw - gl) / n, 1) if n else None, tbs=pc(tbsets, nsets), tbm=pc(tbm, n),
+             tbp=pc(tbw, tbw + tbl), three=pc(three, bo3), sec=pc(sec, wins))
+    return o
+
+
+NOTE_STATS = ("hold", "ace", "df", "f1in", "f1w", "f2w", "bps", "rgw", "rpw", "r1w", "r2w", "bpc", "tbp")
+BAS = ("df",)
+
+
+def distribs(P, cut):
+    D = defaultdict(list)
+    for pid, R in P.items():
+        a = agg([r for r in R if r["d"] >= cut])
+        if a["ns"] >= 8:
+            for k in NOTE_STATS:
+                if k != "tbp" and a.get(k) is not None:
+                    D[k].append(a[k])
+        if a["tbw"] + a["tbl"] >= 4 and a.get("tbp") is not None:
+            D["tbp"].append(a["tbp"])
+        if a["decw"] + a["decl"] >= 4:
+            D["dec"].append(100.0 * a["decw"] / (a["decw"] + a["decl"]))
+    for k in D:
+        D[k].sort()
+    return D
+
+
+def note(D, k, v):
+    if v is None or k not in D or len(D[k]) < 20:
+        return None
+    pos = 100.0 * bisect.bisect_left(D[k], v) / len(D[k])
+    return int(round(100 - pos if k in BAS else pos))
+
+
+def bloc(rs, D):
+    a = agg(rs)
+    a["no"] = {k: note(D, k, a.get(k)) for k in NOTE_STATS}
+    dn = a["decw"] + a["decl"]
+    a["no"]["dec"] = note(D, "dec", 100.0 * a["decw"] / dn) if dn >= 3 else None
+    a["no"]["tbp"] = note(D, "tbp", a["tbp"]) if a["tbw"] + a["tbl"] >= 3 else None
+    return a
+
+
+def jd(d):
+    return dt.date(int(d[:4]), int(d[4:6]), int(d[6:8]))
+
+
+def wl(rs):
+    w = sum(1 for r in rs if r["w"])
+    return [w, len(rs) - w]
+
+
+def ligne(r):
+    return [r["d"], r["opp"], r["ork"], 1 if r["w"] else 0, r["sc"], r["surf"], r["tn"], r["lv"], r["rd"]]
+
+
+def fiche(pid, P, info, E, ES, CS, surf, cut52, cut3y, tkey, D, moy_ace):
+    R = P[pid]
+    an = [r for r in R if r["d"] >= cut52]
+    sf = [r for r in R if r["surf"] == surf and r["d"] >= cut3y]
+    I = info[pid]
+    last = R[::-1]
+    poids = [0.9 ** i for i in range(min(20, len(last)))]
+    idx = round(100 * sum(p * (1 if last[i]["w"] else 0) for i, p in enumerate(poids)) / sum(poids), 1) if poids else None
+    roll = []
+    for i in range(max(0, len(R) - 30), len(R)):
+        fen = R[max(0, i - 19): i + 1]
+        if len(fen) >= 8:
+            roll.append(round(100 * sum(1 for r in fen if r["w"]) / len(fen)))
+    saisons = defaultdict(lambda: defaultdict(lambda: [0, 0]))
+    for r in R:
+        y = r["d"][:4]
+        for k in ("t", r["surf"]):
+            saisons[y][k][0 if r["w"] else 1] += 1
+    tour = defaultdict(list)
+    for r in R:
+        if norm(r["tn"]) == tkey and tkey:
+            tour[r["d"][:4]].append(r)
+    car = {}
+    for s in ("hard", "clay", "grass", "carpet"):
+        x = wl([r for r in R if r["surf"] == s])
+        if x[0] + x[1]:
+            car[s] = x
+    St = [r for r in last if r["st"]]
+    ac20 = [[r["d"], r["opp"], int(r["st"]["ace"]), r["surf"], r["bo"]] for r in St[:20]]
+    ac_s = [r for r in St if r["surf"] == surf][:20]
+    ac_base = ac_s if len(ac_s) >= 8 else St[:20]
+    vals = [r["st"]["ace"] / (r["bo"] / 3.0) for r in ac_base]
+    rate = sum(vals) / len(vals) if vals else None
+    var = (sum((v - rate) ** 2 for v in vals) / max(1, len(vals) - 1)) if vals else None
+    conc = [r["ost"]["ace"] / (r["bo"] / 3.0) for r in [x for x in an if x["st"] and x["ost"]]]
+    conc_m = sum(conc) / len(conc) if len(conc) >= 5 else None
+    return {
+        "n": I["n"], "ioc": I["ioc"], "rk": I["rk"], "h": I["h"], "ht": I["ht"], "ag": I["ag"],
+        "ea": round(E[pid]), "es": round(ES[(pid, surf)]), "ns": CS[(pid, surf)], "idx": idx,
+        "l20": [ligne(r) for r in last[:20]],
+        "f": {"10": wl(last[:10]), "20": wl(last[:20]), "an": wl(an),
+              "sf": wl([r for r in an if r["surf"] == surf]), "t50": wl([r for r in an if r["ork"] and r["ork"] <= 50])},
+        "roll": roll,
+        "sais": {y: {k: v for k, v in d.items()} for y, d in sorted(saisons.items(), reverse=True)},
+        "car": car,
+        "tr": {y: [wl(x), [[r["rd"], r["opp"], r["ork"], 1 if r["w"] else 0, r["sc"]] for r in x]]
+               for y, x in sorted(tour.items(), reverse=True)},
+        "st": {"an": bloc(an, D), "sf": bloc(sf, D), "car": bloc(R, D)},
+        "ac": ac20, "acr": rate, "acv": var, "acc": conc_m,
+        "dsf": len(sf), "dan": len(an),
+    }
+
+
+# ------------------------------------------------------------------ ESPN
+def espn(tour, jour):
+    url = f"https://site.api.espn.com/apis/site/v2/sports/tennis/{tour}/scoreboard?dates={jour:%Y%m%d}"
+    j = json.loads(get(url, 30))
+    out = []
+    for ev in j.get("events", []):
+        tn = ev.get("name") or ev.get("shortName") or ""
+        for gr in ev.get("groupings", []) or []:
+            slug = ((gr.get("grouping") or {}).get("slug") or "").lower()
+            if "singles" not in slug:
+                continue
+            for c in gr.get("competitions", []) or []:
+                cps = sorted(c.get("competitors", []) or [], key=lambda x: x.get("order", 0))
+                if len(cps) != 2:
+                    continue
+                noms = []
+                for x in cps:
+                    a = x.get("athlete") or {}
+                    noms.append(a.get("displayName") or a.get("fullName") or a.get("shortName") or "")
+                if not all(noms):
+                    continue
+                st = ((c.get("status") or {}).get("type") or {})
+                ls = []
+                for x in cps:
+                    ls.append([int(v.get("value", 0)) for v in (x.get("linescores") or []) if v.get("value") is not None])
+                score = " ".join(f"{a}-{b}" for a, b in zip(ls[0], ls[1])) if ls[0] and ls[1] else ""
+                win = [bool(x.get("winner")) for x in cps]
+                out.append(dict(
+                    id=str(c.get("id") or ""), tn=tn, t=c.get("date") or c.get("startDate") or "",
+                    rd=((c.get("round") or {}).get("displayName") or ""), etat=st.get("state") or "pre",
+                    noms=noms, score=score, gagnant=(0 if win[0] else 1 if win[1] else None),
+                    court=((c.get("venue") or {}).get("court") or "")))
+    return out
+
+
+def meteo(lat, lon, iso):
+    try:
+        d = iso[:10]
+        url = ("https://api.open-meteo.com/v1/forecast?latitude=%s&longitude=%s&hourly=temperature_2m,"
+               "relative_humidity_2m,wind_speed_10m,wind_gusts_10m&timezone=UTC&start_date=%s&end_date=%s") % (lat, lon, d, d)
+        j = json.loads(get(url, 20))
+        h = int(iso[11:13]) + (1 if int(iso[14:16] or 0) >= 30 else 0)
+        h = min(h, 23)
+        H = j["hourly"]
+        return {"t": round(H["temperature_2m"][h]), "h": round(H["relative_humidity_2m"][h]),
+                "v": round(H["wind_speed_10m"][h]), "r": round(H["wind_gusts_10m"][h]), "hr": h}
+    except Exception:
+        return None
+
+
+# ------------------------------------------------------------------ principal
+def main():
+    tours = {}
+    for tour in ("atp", "wta"):
+        try:
+            rows = charge(tour)
+        except Exception as e:
+            erreurs.append(f"{tour} : {e}")
+            rows = []
+        ms = prepare(rows, tour)
+        if not ms:
+            diag.append(f"{tour} : aucune donnée Sackmann")
+            continue
+        E, ES, CS = elos(ms)
+        P, info, H, names = par_joueur(ms)
+        cut52 = (MAINT.date() - dt.timedelta(days=364)).strftime("%Y%m%d")
+        cut3y = (MAINT.date() - dt.timedelta(days=3 * 365)).strftime("%Y%m%d")
+        D = distribs(P, cut52)
+        idx, derniers = {}, {}
+        for pid, R in P.items():
+            if R[-1]["d"] >= (MAINT.date() - dt.timedelta(days=900)).strftime("%Y%m%d"):
+                for k in (norm(names[pid]),):
+                    if k not in idx or R[-1]["d"] >= derniers.get(k, ""):
+                        idx[k], derniers[k] = pid, R[-1]["d"]
+        init = defaultdict(list)
+        for pid, R in P.items():
+            if R[-1]["d"] >= (MAINT.date() - dt.timedelta(days=900)).strftime("%Y%m%d"):
+                parts = names[pid].split()
+                if len(parts) >= 2:
+                    init[norm(parts[-1]) + norm(parts[0])[:1]].append(pid)
+        T = {}
+        for m in ms:
+            T[norm(m["tn"])] = (m["surf"], m["lv"], m["ts"], m["tn"])
+        aces_conc = []
+        for pid, R in P.items():
+            for r in R:
+                if r["d"] >= cut52 and r["st"] and r["ost"]:
+                    aces_conc.append(r["ost"]["ace"] / (r["bo"] / 3.0))
+        tours[tour] = dict(ms=ms, E=E, ES=ES, CS=CS, P=P, info=info, H=H, names=names, D=D, idx=idx, init=init, T=T,
+                           cut52=cut52, cut3y=cut3y, ace_moy=sum(aces_conc) / len(aces_conc) if aces_conc else None,
+                           dern=ms[-1]["ts"])
+        diag.append(f"{tour} : {len(ms)} matchs chargés, {len(P)} joueurs, dernier tournoi débuté le {ms[-1]['ts']}")
+
+    jours = [MAINT.date() + dt.timedelta(days=k) for k in (-1, 0, 1, 2)]
+    matchs, joueurs, cache_met = [], {}, {}
+    for tour, Z in tours.items():
+        vus = set()
+        for jour in jours:
+            try:
+                prog = espn(tour, jour)
+            except Exception as e:
+                erreurs.append(f"ESPN {tour} {jour} : {e}")
+                continue
+            for c in prog:
+                cle = (c["id"], tuple(c["noms"]))
+                if cle in vus:
+                    continue
+                vus.add(cle)
+                tnorm = norm(c["tn"])
+                best = None
+                for k, v in Z["T"].items():
+                    if k and (k in tnorm or tnorm in k) and (best is None or len(k) > len(best[0])
+                                                              or (len(k) == len(best[0]) and v[2] > best[1][2])):
+                        best = (k, v)
+                surf, lv, tkey = ("hard", "", "")
+                if best:
+                    surf, lv, tkey = best[1][0], best[1][1], best[0]
+                pids = []
+                for nm in c["noms"]:
+                    pid = Z["idx"].get(norm(nm))
+                    if pid is None:
+                        parts = nm.split()
+                        cand = Z["init"].get(norm(parts[-1]) + norm(parts[0])[:1], []) if len(parts) >= 2 else []
+                        pid = cand[0] if len(cand) == 1 else None
+                    pids.append(pid)
+                bo = 5 if (tour == "atp" and lv == "G") else 3
+                m = dict(i=f"{tour}-{c['id'] or len(matchs)}", tour=tour, tn=c["tn"], lv=lv, surf=surf, t=c["t"], rd=c["rd"],
+                         s=c["etat"], sc=c["score"], g=c["gagnant"], nm=c["noms"],
+                         p=[(tour + ":" + x[len(tour):]) if x else None for x in pids], bo=bo, cl=tkey)
+                coords = COORD.get(tkey)
+                if coords and c["t"] and c["etat"] == "pre":
+                    ck = (coords, c["t"][:13])
+                    if ck not in cache_met:
+                        cache_met[ck] = meteo(coords[0], coords[1], c["t"])
+                    m["me"] = cache_met[ck]
+                if all(pids):
+                    a, b = pids
+                    for pid in (a, b):
+                        key = tour + ":" + pid[len(tour):] + "|" + surf + "|" + tkey
+                        if key not in joueurs:
+                            joueurs[key] = fiche(pid, Z["P"], Z["info"], Z["E"], Z["ES"], Z["CS"], surf, Z["cut52"],
+                                                 Z["cut3y"], tkey, Z["D"], Z["ace_moy"])
+                    fa, fb = joueurs[tour + ":" + a[len(tour):] + "|" + surf + "|" + tkey], joueurs[tour + ":" + b[len(tour):] + "|" + surf + "|" + tkey]
+                    diff = 0.55 * (fa["es"] - fb["es"]) + 0.45 * (fa["ea"] - fb["ea"])
+                    m["pr"] = round(1 / (1 + 10 ** (-diff / 400)), 3)
+                    m["k"] = [tour + ":" + a[len(tour):] + "|" + surf + "|" + tkey, tour + ":" + b[len(tour):] + "|" + surf + "|" + tkey]
+                    hh = Z["H"].get(tuple(sorted((a, b))), [])
+                    m["h2h"] = [[x["ts"], x["tn"], x["surf"], x["rd"], 1 if x["wid"] == a else 0,
+                                 x["sc"] if x["wid"] == a else flip(x["sc"]), x["lv"]] for x in hh[::-1]]
+                    am = Z["ace_moy"]
+                    mm = []
+                    for x, y in ((fa, fb), (fb, fa)):
+                        if x["acr"] is None:
+                            mm.append(None)
+                            continue
+                        fac = 1.0
+                        if am and y["acc"]:
+                            fac = max(0.6, min(1.6, y["acc"] / am))
+                        mean = x["acr"] * fac * bo / 3.0
+                        v = max(mean, (x["acv"] or 0) * (mean / x["acr"]) ** 2 if x["acr"] else mean)
+                        mm.append([round(mean, 2), round(v, 2)])
+                    m["ac"] = mm
+                matchs.append(m)
+        diag.append(f"ESPN {tour} : {len([x for x in matchs if x['tour'] == tour])} matchs de simple")
+
+    inconnus = sorted({n for m in matchs for n, p in zip(m["nm"], m["p"]) if p is None})
+    if inconnus:
+        diag.append("joueurs non reconnus : " + ", ".join(inconnus[:12]) + ("…" if len(inconnus) > 12 else ""))
+    matchs.sort(key=lambda m: m["t"])
+    out = {"maj": MAINT.strftime("%Y-%m-%d %H:%M UTC"), "source": "Jeff Sackmann (CC BY-NC-SA 4.0), ESPN, Open-Meteo",
+           "diag": diag, "erreurs": erreurs, "matchs": matchs, "joueurs": joueurs}
+    with open("tennis.json", "w", encoding="utf-8") as f:
+        json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
+    print("\n".join(diag + erreurs))
+    print(f"tennis.json : {len(matchs)} matchs, {len(joueurs)} fiches")
+
+
+if __name__ == "__main__":
+    main()
