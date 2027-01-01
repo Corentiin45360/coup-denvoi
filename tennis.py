@@ -75,16 +75,25 @@ PAYS_EMOJI = {}
 
 # ------------------------------------------------------------------ Sackmann
 def charge(tour):
-    rows = []
+    rows, ok, ko = [], [], []
     for y in range(ANNEE - 11, ANNEE + 1):
-        url = f"https://raw.githubusercontent.com/JeffSackmann/tennis_{tour}/master/{tour}_matches_{y}.csv"
-        try:
-            txt = get(url)
-        except Exception as e:
-            if y >= ANNEE - 1:
-                erreurs.append(f"{tour} {y} : {e}")
+        f = f"{tour}_matches_{y}.csv"
+        urls = [f"https://raw.githubusercontent.com/JeffSackmann/tennis_{tour}/master/{f}",
+                f"https://raw.githubusercontent.com/JeffSackmann/tennis_{tour}/main/{f}",
+                f"https://cdn.jsdelivr.net/gh/JeffSackmann/tennis_{tour}@master/{f}"]
+        txt, err = None, None
+        for u in urls:
+            try:
+                txt = get(u)
+                break
+            except Exception as e:
+                err = f"{e}"
+        if txt is None:
+            ko.append(f"{y} ({err})")
             continue
+        ok.append(y)
         rows += list(csv.DictReader(io.StringIO(txt)))
+    diag.append(f"{tour} : années chargées {ok[0] if ok else '-'}..{ok[-1] if ok else '-'} ({len(ok)}), manquantes : " + (", ".join(ko[:6]) or "aucune"))
     return rows
 
 
