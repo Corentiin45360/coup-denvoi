@@ -597,7 +597,7 @@ function tnAna(m,A,B,n){
  +tnHdr('Duel service ↔ retour')+duel(nm[0],x.s,y.r)+duel(nm[1],y.s,x.r)+`<p class="nbn">SRV : indice au service de celui qui sert. RET : indice au retour de l’autre. Écart positif : avantage au service.</p>`
  +tnHdr('Comparaison')+tnRow('Indice de forme',A.idx,B.idx,{f:tnPc})+tnRow('Elo sur '+SURFN[m.surf].toLowerCase(),A.es,B.es,{f:tnNum})
  +wl2(j=>j.vh.R,'Contre les droitiers')+wl2(j=>j.vh.L,'Contre les gauchers')+wl2(j=>j.fo,'Favori (mieux classé)')+wl2(j=>j.ou,'Outsider (moins bien classé)')
- +`<p class="nbn">Toute la carrière dans la base (12 dernières années, circuit principal). Le revers (une ou deux mains) n’est pas dans mes sources.</p>`}
+ +`<p class="nbn">Toute la carrière dans la base (jusqu’à 12 ans pour le circuit principal, 6 ans pour les Challengers et l’ITF). Le revers (une ou deux mains) n’est pas dans mes sources.</p>`}
 function tnH2H(m,A,B,n){
  const h=m.h2h||[];if(!h.length)return`<p class="mut">Ces deux joueurs ne se sont jamais affrontés (dans les résultats des 12 dernières années).</p>`;
  const ha=h.filter(x=>x[4]).length,hb=h.length-ha;
@@ -608,7 +608,7 @@ function tnH2H(m,A,B,n){
 function tnBilan(m,A,B,n){
  const blk=(j,nom)=>{const ys=Object.keys(j.sais).slice(0,9),c=(w,on)=>w?`<td ${on?'style="background:rgba(135,141,245,.16)"':''}><b class="${tnWL(w)>=55?'wv':tnWL(w)<45?'lv':''}">${tnWL(w)}%</b><br><small class="mut">${w[0]}-${w[1]}</small></td>`:`<td class="mut">–</td>`;
   return tnHdr(nom)+`<table class="nbtb"><tr><th>Année</th><th>Total</th><th>Terre</th><th>Dur</th><th>Gazon</th></tr>${ys.map(y=>{const s=j.sais[y];return`<tr><td><b>${y}</b></td>${c(s.t)}${c(s.clay,m.surf=='clay')}${c(s.hard,m.surf=='hard')}${c(s.grass,m.surf=='grass')}</tr>`}).join('')}</table>`};
- return`<p class="nbn" style="margin:0 0 6px">Tous matchs du circuit principal (ATP ou WTA), hors qualifications et Challengers. La colonne de la surface du jour est en surbrillance.</p>`+blk(A,m.nm[0])+blk(B,m.nm[1])}
+ return`<p class="nbn" style="margin:0 0 6px">Tous les matchs de la base : circuit principal, et quand ils sont disponibles qualifications, Challengers et ITF. La colonne de la surface du jour est en surbrillance.</p>`+blk(A,m.nm[0])+blk(B,m.nm[1])}
 function tnTournoi(m,A,B,n){
  const bloc=(j,nom)=>{const ys=Object.keys(j.tr);if(!ys.length)return`<div class="card" style="background:#101014"><b>${nom}</b><p class="mut" style="margin-top:6px">Aucun match recensé dans ce tournoi.</p></div>`;
   let w=0,l=0;ys.forEach(y=>{w+=j.tr[y][0][0];l+=j.tr[y][0][1]});

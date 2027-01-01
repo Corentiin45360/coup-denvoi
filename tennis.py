@@ -48,7 +48,7 @@ def pc(a, b):
     return round(100.0 * a / b, 1) if b else None
 
 
-ORD = {"R128": 1, "R64": 2, "R32": 3, "R16": 4, "QF": 5, "SF": 6, "F": 7, "RR": 3, "BR": 6, "ER": 0}
+ORD = {"R128": 1, "R64": 2, "R32": 3, "R16": 4, "QF": 5, "SF": 6, "F": 7, "RR": 3, "BR": 6, "ER": 0, "Q1": -3, "Q2": -2, "Q3": -1}
 SURF = {"Hard": "hard", "Clay": "clay", "Grass": "grass", "Carpet": "carpet"}
 
 # Villes des tournois (pour la météo) : clé = nom Sackmann normalisé
@@ -144,6 +144,23 @@ def charge(tour):
             continue
         ok.append(y)
         rows += list(csv.DictReader(io.StringIO(txt)))
+    ex = {}
+    for p in arbre():
+        mx = re.search(rf"(?:^|/){tour}_matches_(qual_chall|futures|qual_itf)_(\d{{4}})\.csv$", p)
+        if mx and int(mx.group(2)) >= ANNEE - 5:
+            ex[(mx.group(1), int(mx.group(2)))] = p
+    nx, kx = 0, []
+    for (kind, y), p in sorted(ex.items()):
+        try:
+            txt = get(f"https://raw.githubusercontent.com/{ARCH}/HEAD/{p}")
+            rr = list(csv.DictReader(io.StringIO(txt)))
+            for r in rr:
+                r["_x"] = "1"
+            rows += rr
+            nx += len(rr)
+        except Exception as e:
+            kx.append(f"{kind} {y} ({e})")
+    diag.append(f"{tour} : fichiers Challenger/ITF/qualifications : {len(ex)} trouvés, {nx} matchs ajoutés" + (", erreurs : " + ", ".join(kx[:4]) if kx else ""))
     diag.append(f"{tour} : années chargées {ok[0] if ok else '-'}..{ok[-1] if ok else '-'} ({len(ok)}), manquantes : " + (", ".join(ko[:6]) or "aucune"))
     return rows
 
@@ -194,7 +211,7 @@ def prepare(rows, tour):
             wh=r.get("winner_hand") or "", lh=r.get("loser_hand") or "",
             wht=fl(r.get("winner_ht")), lht=fl(r.get("loser_ht")),
             wag=fl(r.get("winner_age")), lag=fl(r.get("loser_age")),
-            wst=stats(r, "w"), lst=stats(r, "l")))
+            wst=stats(r, "w"), lst=stats(r, "l"), x=1 if r.get("_x") else 0))
     ms.sort(key=lambda m: (m["ts"], m["ro"], m["mn"]))
     return ms
 
@@ -224,7 +241,7 @@ def par_joueur(ms):
             P[pid].append(dict(
                 d=m["ts"], tn=m["tn"], lv=m["lv"], surf=m["surf"], rd=m["rd"], bo=m["bo"], w=gag,
                 opp=on, oid=opp, ork=m["lrk"] if gag else m["wrk"], rk=m["wrk"] if gag else m["lrk"],
-                oh=(m["lh"] if gag else m["wh"]) or "",
+                oh=(m["lh"] if gag else m["wh"]) or "", x=m.get("x", 0),
                 sc=m["sc"] if gag else flip(m["sc"]), sets=sets_of(m["sc"], gag), ret=m["ret"],
                 st=m["wst"] if gag else m["lst"], ost=m["lst"] if gag else m["wst"]))
             info[pid] = dict(
@@ -305,7 +322,7 @@ BAS = ("df",)
 def distribs(P, cut):
     D = defaultdict(list)
     for pid, R in P.items():
-        a = agg([r for r in R if r["d"] >= cut])
+        a = agg([r for r in R if r["d"] >= cut and not r["x"]])
         if a["ns"] >= 8:
             for k in NOTE_STATS:
                 if k != "tbp" and a.get(k) is not None:
@@ -530,7 +547,7 @@ def rang_tour(rd):
 
 def completer(tour, ms):
     """Ajoute les matchs terminés vus sur ESPN depuis la fin de la base Sackmann (sans stats de service)."""
-    base_last = ms[-1]["ts"]
+    base_last = max((m["ts"] for m in ms if not m.get("x")), default=ms[-1]["ts"])
     hier = MAINT.date() - dt.timedelta(days=1)
     debut = dt.datetime.strptime(base_last, "%Y%m%d").date()
     debut = max(debut, hier - dt.timedelta(days=260))
@@ -582,8 +599,9 @@ def completer(tour, ms):
     trouve = trouveur(P, names)
     T = {}
     for m in ms:
-        T[norm(m["tn"])] = (m["surf"], m["lv"])
-    paires = {frozenset((m["wid"], m["lid"])) for m in ms if m["ts"] == base_last}
+        if not m.get("x"):
+            T[norm(m["tn"])] = (m["surf"], m["lv"])
+    paires = {frozenset((m["wid"], m["lid"])) for m in ms if m["ts"] == base_last and not m.get("x")}
     ajoutes = []
     for n_, r in enumerate(sorted(recs, key=lambda x: x["d"])):
         if r["d"] < base_last:
@@ -653,11 +671,12 @@ def main():
                     init[norm(parts[-1]) + norm(parts[0])[:1]].append(pid)
         T = {}
         for m in ms:
-            T[norm(m["tn"])] = (m["surf"], m["lv"], m["ts"], m["tn"])
+            if not m.get("x"):
+                T[norm(m["tn"])] = (m["surf"], m["lv"], m["ts"], m["tn"])
         aces_conc = []
         for pid, R in P.items():
             for r in R:
-                if r["d"] >= cut52 and r["st"] and r["ost"]:
+                if r["d"] >= cut52 and r["st"] and r["ost"] and not r["x"]:
                     aces_conc.append(r["ost"]["ace"] / (r["bo"] / 3.0))
         tours[tour] = dict(idx2=idx2, ms=ms, E=E, ES=ES, CS=CS, P=P, info=info, H=H, names=names, D=D, idx=idx, init=init, T=T,
                            cut52=cut52, cut3y=cut3y, ace_moy=sum(aces_conc) / len(aces_conc) if aces_conc else None,
