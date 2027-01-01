@@ -1,14 +1,15 @@
 """NBA joueurs : match par match de chaque joueur (points, rebonds, passes, 3 pts, interceptions, contres, minutes)
 -> nba_joueurs.json
-Source : API publique non documentée d'ESPN (site.api.espn.com), sans clé : scoreboard (liste des matchs) puis feuille de
-match (« summary ») de chaque match terminé. Le robot garde tout en mémoire dans le fichier : après le premier lancement
+Source : données publiques de NBA.com (cdn.nba.com), sans clé : calendrier de la saison puis feuille de match de chaque
+match terminé. (ESPN refusait l'accès depuis GitHub : erreur 403.) Le robot garde tout en mémoire dans le fichier : après le premier lancement
 il ne redemande que les matchs nouveaux.
 Calcule aussi la défense de chaque équipe (ce qu'elle concède par poste) et le rythme (points totaux par match)."""
 import json, os, time, urllib.error, urllib.request
 from datetime import datetime, timedelta, date
 from zoneinfo import ZoneInfo
 
-BASE = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/"
+SCHEDULE = "https://cdn.nba.com/static/json/staticData/scheduleLeagueV2.json"
+BOX = "https://cdn.nba.com/static/json/liveData/boxscore/"
 SURNOMS = {"Hawks": "ATL", "Celtics": "BOS", "Nets": "BKN", "Hornets": "CHA", "Bulls": "CHI", "Cavaliers": "CLE",
            "Mavericks": "DAL", "Nuggets": "DEN", "Pistons": "DET", "Warriors": "GSW", "Rockets": "HOU", "Pacers": "IND",
            "Clippers": "LAC", "Lakers": "LAL", "Grizzlies": "MEM", "Heat": "MIA", "Bucks": "MIL", "Timberwolves": "MIN",
@@ -20,7 +21,7 @@ STATS = ["pts", "reb", "ast", "p3", "st", "bl"]
 
 
 def lire(url):
-    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 statsco-robot", "Accept": "application/json"})
+    req = urllib.request.Request(url, headers={"User-Agent": "statsco-robot", "Accept": "application/json"})
     with urllib.request.urlopen(req, timeout=40) as r:
         return json.loads(r.read().decode("utf-8"))
 
@@ -32,7 +33,7 @@ def abr(equipe):
     for s, a in SURNOMS.items():
         if nom.endswith(s):
             return a
-    a = str(equipe.get("abbreviation") or "").upper()
+    a = str(equipe.get("teamTricode") or equipe.get("abbreviation") or "").upper()
     return ALIAS.get(a, a) or None
 
 
@@ -72,44 +73,39 @@ def jour_et(iso):
         return str(iso)[:10]
 
 
-def lire_boite(summary, ev):
-    """Feuille de match ESPN -> liste de (id joueur, nom, équipe, poste, adversaire, domicile, ligne) pour un match."""
-    comp = ev["competitions"][0]
-    eq = {c.get("homeAway"): c for c in comp.get("competitors", [])}
-    ab = {k: abr(v.get("team")) for k, v in eq.items()}
-    ids = {str(v.get("team", {}).get("id")): k for k, v in eq.items()}
-    d = jour_et(ev.get("date") or comp.get("date") or "")
+def minutes(x):
+    """« PT36M30.00S » -> 36 (entier) ; vide -> 0"""
+    import re
+    m = re.match(r"PT(?:(\d+)M)?(?:([\d.]+)S)?", str(x or ""))
+    if not m:
+        return entier(x)
+    return int(m.group(1) or 0) + (1 if float(m.group(2) or 0) >= 30 else 0)
+
+
+def lire_boite(box, g):
+    """Feuille de match NBA.com -> [(id joueur, nom, équipe, poste, adversaire, domicile, ligne)]"""
+    jeu = box.get("game") or {}
+    h, a = jeu.get("homeTeam") or {}, jeu.get("awayTeam") or {}
+    th, ta = abr(h), abr(a)
+    d = g["date"]
     out = []
-    for bloc in (summary.get("boxscore") or {}).get("players", []):
-        k = ids.get(str(bloc.get("team", {}).get("id")))
-        if k not in ab:
-            continue
-        mon = ab[k]
-        adv = ab["away" if k == "home" else "home"]
+    for eq, mon, adv, dom in ((h, th, ta, 1), (a, ta, th, 0)):
         if not (mon and adv):
             continue
-        for st in bloc.get("statistics", []):
-            lab = [str(x).upper() for x in (st.get("labels") or st.get("names") or [])]
-            ix = {l: i for i, l in enumerate(lab)}
-            for a in st.get("athletes", []):
-                v = a.get("stats") or []
-                if a.get("didNotPlay") or not v:
-                    continue
-                g = lambda l: v[ix[l]] if l in ix and ix[l] < len(v) else None
-                mn = entier(g("MIN"))
-                if mn <= 0:
-                    continue
-                th, ta = paire(g("3PT"))
-                fm, fa = paire(g("FG"))
-                ath = a.get("athlete") or {}
-                pid = str(ath.get("id") or "")
-                if not pid:
-                    continue
-                pos = (ath.get("position") or {}).get("abbreviation") or ""
-                out.append((pid, ath.get("displayName") or ath.get("shortName") or pid, mon, pos, adv,
-                            1 if k == "home" else 0,
-                            [d, adv, 1 if k == "home" else 0, mn, entier(g("PTS")), entier(g("REB")), entier(g("AST")),
-                             th, entier(g("STL")), entier(g("BLK")), fa, ta, 1 if a.get("starter") else 0, str(ev.get("id"))]))
+        for p in eq.get("players", []):
+            s = p.get("statistics") or {}
+            mn = minutes(s.get("minutes"))
+            if mn <= 0:
+                continue
+            pid = str(p.get("personId") or "")
+            if not pid:
+                continue
+            nom = p.get("name") or ((p.get("firstName") or "") + " " + (p.get("familyName") or "")).strip() or pid
+            out.append((pid, nom, mon, p.get("position") or "", adv, dom,
+                        [d, adv, dom, mn, entier(s.get("points")), entier(s.get("reboundsTotal")), entier(s.get("assists")),
+                         entier(s.get("threePointersMade")), entier(s.get("steals")), entier(s.get("blocks")),
+                         entier(s.get("fieldGoalsAttempted")), entier(s.get("threePointersAttempted")),
+                         1 if str(p.get("starter")) in ("1", "True", "true") else 0, g["id"]]))
     return out
 
 
@@ -162,75 +158,61 @@ def principal():
     joueurs = anc.get("joueurs", {})
     faits = set(anc.get("faits", []))
     erreurs, diag = [], []
-    labels_vus = ""
-    requetes = 0
-    premier = not faits
-    debut = date(saison, 10, 15) if premier else et - timedelta(days=5)
-    jour = debut
-    nouveaux = 0
-    a_venir = {}
-    while jour <= et + timedelta(days=7):
-        try:
-            data = lire(BASE + "scoreboard?dates=" + jour.strftime("%Y%m%d"))
-            requetes += 1
-            time.sleep(0.25)
-        except Exception as err:
-            erreurs.append(f"scoreboard {jour} : {err}")
-            jour += timedelta(days=1)
-            if len(erreurs) >= 8:
-                break
-            continue
-        for ev in data.get("events", []):
+    requetes, nouveaux, vus = 0, 0, ""
+    try:
+        cal = lire(SCHEDULE)
+        requetes += 1
+        jeux = []
+        for jd in (cal.get("leagueSchedule") or {}).get("gameDates", []):
+            for g in jd.get("games", []):
+                gid = str(g.get("gameId") or "")
+                if gid[:3] not in ("002", "004", "005") or g.get("gameStatus") != 3:
+                    continue
+                dt = str(g.get("gameDateEst") or jd.get("gameDate") or "")
+                dt = dt[:10] if dt[4:5] == "-" else datetime.strptime(dt.split(" ")[0], "%m/%d/%Y").date().isoformat()
+                if dt < f"{saison}-08-01" or dt > et.isoformat():
+                    continue
+                jeux.append({"id": gid, "date": dt})
+        jeux.sort(key=lambda g: (g["date"], g["id"]))
+        diag.append(f"calendrier : {len(jeux)} matchs terminés cette saison")
+        for g in jeux:
+            if g["id"] in faits:
+                continue
             try:
-                tp = ((ev.get("season") or {}).get("type"))
-                if tp not in (2, 3, None):
-                    continue
-                comp = ev["competitions"][0]
-                eq = {c.get("homeAway"): c for c in comp.get("competitors", [])}
-                h, a = abr(eq["home"]["team"]), abr(eq["away"]["team"])
-                fini = bool(((ev.get("status") or {}).get("type") or {}).get("completed"))
-                if not fini:
-                    if jour >= et - timedelta(days=1) and h and a:
-                        a_venir[f"{jour_et(ev.get('date') or '')}|{h}|{a}"] = 1
-                    continue
-                gid = str(ev.get("id"))
-                if gid in faits:
-                    continue
-                s = lire(BASE + "summary?event=" + gid)
+                box = lire(BOX + f"boxscore_{g['id']}.json")
                 requetes += 1
-                time.sleep(0.25)
-                if not labels_vus:
-                    try:
-                        labels_vus = ",".join(s["boxscore"]["players"][0]["statistics"][0]["labels"])
-                    except Exception:
-                        labels_vus = "?"
-                lignes = lire_boite(s, ev)
+                time.sleep(0.2)
+                lignes = lire_boite(box, g)
                 if not lignes:
                     continue
+                if not vus:
+                    vus = "oui"
                 for pid, nom, eqp, pos, adv, dom, ligne in lignes:
                     j = joueurs.setdefault(pid, {"n": nom, "t": eqp, "p": pos, "g": []})
                     j["n"], j["t"] = nom, eqp
                     if pos:
                         j["p"] = pos
                     j["g"].append(ligne)
-                faits.add(gid)
+                faits.add(g["id"])
                 nouveaux += 1
             except Exception as err:
-                erreurs.append(f"match {ev.get('id')} : {err}")
-        jour += timedelta(days=1)
+                erreurs.append(f"match {g['id']} : {err}")
+                if len(erreurs) >= 8 and not nouveaux:
+                    break
+    except Exception as err:
+        erreurs.append(f"calendrier NBA.com : {err}")
     # tri chronologique, équipe actuelle = équipe du dernier match
     for j in joueurs.values():
         j["g"].sort(key=lambda g: (g[0], g[13]))
     joueurs = {k: v for k, v in joueurs.items() if v["g"]}
     df = defense(joueurs)
     diag.append(f"{requetes} requêtes, {nouveaux} matchs ajoutés, {len(faits)} matchs en mémoire, {len(joueurs)} joueurs")
-    diag.append("colonnes de la feuille de match : " + labels_vus)
     for e in erreurs[:10]:
         print("ERREUR", e)
     for d in diag:
         print(d)
     with open("nba_joueurs.json", "w", encoding="utf-8") as f:
-        json.dump({"maj": now.isoformat(timespec="minutes"), "saison": saison, "source": "ESPN", "erreurs": erreurs[:10],
+        json.dump({"maj": now.isoformat(timespec="minutes"), "saison": saison, "source": "NBA.com", "erreurs": erreurs[:10],
                    "diag": diag, "faits": sorted(faits), "def": df, "joueurs": joueurs},
                   f, ensure_ascii=False, separators=(",", ":"))
 
