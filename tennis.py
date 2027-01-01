@@ -99,10 +99,18 @@ def arbre():
             with urllib.request.urlopen(req, timeout=60) as r:
                 j = json.loads(r.read().decode())
             _arbre = [t["path"] for t in j.get("tree", []) if t.get("type") == "blob"]
+            try:
+                json.dump(_arbre, open("tennis_chemins.json", "w"))
+            except Exception:
+                pass
             diag.append(f"archive : {len(_arbre)} fichiers listés" + (" (liste tronquée)" if j.get("truncated") else ""))
         except Exception as e:
-            _arbre = []
-            erreurs.append(f"archive (liste des fichiers) : {e}")
+            try:
+                _arbre = json.load(open("tennis_chemins.json"))
+                diag.append(f"archive : liste GitHub indisponible ({e}), liste gardée en mémoire utilisée")
+            except Exception:
+                _arbre = []
+                erreurs.append(f"archive (liste des fichiers) : {e}")
     return _arbre
 
 
@@ -113,6 +121,9 @@ def charge(tour):
         m = re.search(rf"(?:^|/){tour}_matches_(\d{{4}})\.csv$", p)
         if m:
             chemins[int(m.group(1))] = p
+    if not chemins and not _arbre:
+        chemins = {y: f"{tour}/{tour}_matches_{y}.csv" for y in range(ANNEE - 11, ANNEE + 1)}
+        diag.append(f"{tour} : noms de fichiers devinés ({tour}/{tour}_matches_AAAA.csv)")
     if not chemins and _arbre:
         diag.append(f"{tour} : aucun fichier *_matches_AAAA.csv dans l'archive, exemples : " + ", ".join(_arbre[:8]))
     for y in range(ANNEE - 11, ANNEE + 1):
