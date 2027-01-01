@@ -69,9 +69,25 @@ FIN = {"PG": "PG", "SG": "SG", "SF": "SF", "PF": "PF", "C": "C", "G": "SG", "GF"
 
 
 def groupe(j):
-    """Un des 5 postes : poste précis de l'effectif ESPN (p5) si connu, sinon poste de la feuille de match."""
+    """Un des 5 postes. ESPN ne donne que G / F / C : on garde un poste précis (PG, SG, SF, PF) quand l'effectif
+    le fournit, sinon on affine avec les stats du joueur (passes, rebonds, contres aux 36 minutes)."""
+    fin = (j.get("p5") or "").upper()
+    if fin in ("PG", "SG", "SF", "PF", "C"):
+        return fin
     p = (j.get("p5") or j.get("p") or "").upper()
-    return FIN.get(p, "SF")
+    base = FIN.get(p, "SF")
+    g = j.get("g") or []
+    mn = sum(x[3] for x in g)
+    if mn < 150 or base == "C":
+        return base
+    a, r, b = (sum(x[i] for x in g) / mn * 36 for i in (6, 5, 9))
+    if base in ("PG", "SG"):
+        return "PG" if a >= 4.3 else "SG"
+    if base in ("SF", "PF"):
+        if r >= 10 or b >= 2.0:
+            return "C"
+        return "PF" if (r >= 7.0 or (a >= 4.5 and r >= 6.5)) else "SF"
+    return base
 
 
 def postes(base, erreurs):
