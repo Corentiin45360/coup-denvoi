@@ -222,7 +222,7 @@ let MANQ=[],ARBS=null,PEN=null,JOU=null,FAI=null,ABS=null,ARBM=null,EC=null;
    let c;
    if(d)c=`<div class="xgl"><span>xG créés / match <b>${fx(d.xg)}</b></span><span>xG concédés / match <b>${fx(d.xga)}</b></span></div><p>Sur ${d.n} matchs de championnat cette saison.</p>`;
    else if(s)c=`<div class="xgl"><span>xG estimé créé / match <b>${fx(s.xg)}</b></span><span>xG estimé concédé / match <b>${fx(s.xga)}</b></span></div><div class="xgl"><span>5 derniers matchs : créé <b>${fx(s.xg5)}</b></span><span>concédé <b>${fx(s.xga5)}</b></span></div><p>Sur ${s.n} matchs de championnat cette saison.</p>`;
-   else c='<p>xG indisponible pour cette équipe (pas de données de tirs pour ce championnat).</p>';
+   else c=`<p>xG indisponible pour cette équipe.${FAI?(FAI.equipes&&FAI.equipes[t]?' Le robot n’a pas calculé de xG (tirs absents du fichier) : '+((FAI.diag_xg&&FAI.diag_xg[e.lg])||'lance « Run workflow » avec le nouveau faits.py')+'.':' Équipe absente de faits.json.'):' faits.json introuvable.'}</p>`;
    return `<div class="fc"><div class="fh">${logo(t)}<b>${nm(t)}</b></div>${c}</div>`};
   const est=[e.h,e.a].some(t=>{const r=JOU&&JOU.equipes&&JOU.equipes[t];return !(r&&r.xg!=null)&&FAI&&FAI.equipes&&FAI.equipes[t]&&FAI.equipes[t].xg});
   return `<div class="dk">xG de l’équipe</div>${bl(e.h)}${bl(e.a)}<p class="note">${est?'xG estimé : modèle simple calibré sur les tirs et tirs cadrés du championnat (football-data.co.uk). Ce n’est pas le xG d’un fournisseur comme Opta ou Understat : à lire comme un ordre de grandeur.':'Source : Understat.'}</p>`}

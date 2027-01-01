@@ -153,7 +153,7 @@ if __name__ == "__main__":
     now = datetime.now(ZoneInfo("Europe/Paris"))
     data = json.load(open("data.json", encoding="utf-8"))
     codes = codes_saisons(now.date())
-    equipes, h2h, arb, erreurs = {}, {}, {}, []
+    equipes, h2h, arb, erreurs, diag_xg = {}, {}, {}, [], {}
     for div, lg in LIGUES.items():
         duels = [(e["h"], e["a"]) for e in data["matchs"] if e["lg"] == lg]
         try:
@@ -165,6 +165,9 @@ if __name__ == "__main__":
             erreurs.append(f"{lg} : aucun résultat lu")
             continue
         coef = coef_xg(m)
+        avec = sum(1 for d_, s_, r_, a_, b_ in m if s_ == 0 and num(r_, "HS") is not None and num(r_, "HST") is not None)
+        diag_xg[lg] = (f"{avec}/{sum(1 for x in m if x[1] == 0)} matchs de la saison avec tirs ; coefficients "
+                       + (f"{coef[0]:.3f} / {coef[1]:.3f}" if coef else "non calculables"))
         for h, a in duels:
             for t in (h, a):
                 if t not in equipes:
@@ -180,5 +183,7 @@ if __name__ == "__main__":
         print("ERREUR", e)
     with open("faits.json", "w", encoding="utf-8") as f:
         json.dump({"maj": now.isoformat(timespec="minutes"), "source": "football-data.co.uk", "erreurs": erreurs,
-                   "equipes": equipes, "h2h": h2h, "arbitres": arb}, f, ensure_ascii=False, separators=(",", ":"))
+                   "equipes": equipes, "h2h": h2h, "arbitres": arb, "diag_xg": diag_xg}, f, ensure_ascii=False, separators=(",", ":"))
+    for k, v in diag_xg.items():
+        print("xG estimé", k, ":", v)
     print(len(equipes), "équipes,", len(h2h), "confrontations,", sum(len(v) for v in arb.values()), "arbitres")
