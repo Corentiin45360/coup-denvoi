@@ -230,7 +230,7 @@ const logo=(t,c='logo')=>!idDe(t)?`<span class="${c}">${ini(t)}</span>`:`<img cl
 const fs=f=>[...f].map(r=>`<i class="${r}">${r}</i>`).join('');
 const side=(t,f)=>`<div>${logo(t)}<div>${nm(t)}</div>${f!=null?fs(f):form(t)}</div>`;
 const duel=(h,a,t,fh,fa)=>`<div class="teams">${side(h,fh)}<div class="hour">${t||''}</div>${side(a,fa)}</div>`;
-const foot=`<footer>Mise à jour automatique chaque jour : Premier League, La Liga, Serie A, Bundesliga, Ligue 1, Süper Lig, Primeira Liga (football-data.co.uk). Données joueurs : Understat. Conference League : ajout manuel. Résultats Conference League : Wikipédia (données UEFA). NBA : API Ninjas. Tennis : résultats de Jeff Sackmann (CC BY-NC-SA 4.0), programme ESPN, météo Open-Meteo. Cotes : ESPN / DraftKings, à vérifier chez ton bookmaker. Aucun pari n’est sûr. 18+. Aide : Joueurs Info Service, 09 74 75 13 13.</footer>`;
+const foot=`<footer>Mise à jour automatique chaque jour : Premier League, La Liga, Serie A, Bundesliga, Ligue 1, Süper Lig, Primeira Liga (football-data.co.uk). Données joueurs : Understat. Conference League : ajout manuel. Résultats Conference League : Wikipédia (données UEFA). NBA : API Ninjas. Tennis : résultats de Jeff Sackmann (CC BY-NC-SA 4.0) et TennisMyLife (stats récentes, usage non commercial), programme ESPN, météo Open-Meteo. Cotes : ESPN / DraftKings, à vérifier chez ton bookmaker. Aucun pari n’est sûr. 18+. Aide : Joueurs Info Service, 09 74 75 13 13.</footer>`;
 // date locale au format AAAA-MM-JJ
 const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 let jour=iso(new Date());
@@ -525,7 +525,7 @@ function tnFiche(garder){
   const tabs=[['cles','⭐ Facteurs clés'],['forme','📈 Forme'],['stats','🧭 Stats comparées'],['h2h','🤝 H2H'],['bilan','📊 Bilan'],['tournoi','🏆 Tournoi'],['meteo','🌤 Météo'],['ann','📐 Stats annexes'],['aces','💥 Aces'],['ana','⚔️ Analyse']];
   const T={cles:tnCles,forme:tnForme,stats:tnStats,h2h:tnH2H,bilan:tnBilan,tournoi:tnTournoi,meteo:tnMeteo,ann:tnAnn,aces:tnAces,ana:tnAna}[TS.tab];
   corps=verdict+`<div class="nbtabs tnmain">${tabs.map(([v,t])=>`<button aria-selected="${TS.tab==v}" onclick="tnSet('tab','${v}')">${t}</button>`).join('')}</div><div class="card">${T(m,A,B,n)}</div>`}
- app.innerHTML=`<button class="back" onclick="tennis(1)">Retour aux matchs</button>${meta}<div style="margin-top:10px">${hero}</div>${corps}<p class="nbn">Analyse statistique tirée des résultats ATP/WTA (Jeff Sackmann, CC BY-NC-SA) : estimation maison, pas un conseil de pari. Les cotes ne sont pas disponibles gratuitement. 18+.</p>`;
+ app.innerHTML=`<button class="back" onclick="tennis(1)">Retour aux matchs</button>${meta}<div style="margin-top:10px">${hero}</div>${corps}<p class="nbn">Analyse statistique tirée des résultats ATP/WTA (Jeff Sackmann, CC BY-NC-SA, et TennisMyLife) : estimation maison, pas un conseil de pari. Les cotes ne sont pas disponibles gratuitement. 18+.</p>`;
  if(!garder)scrollTo(0,0)}
 function tnCles(m,A,B,n){
  const tr=j=>{let w=0,l=0;Object.values(j.tr).forEach(y=>{w+=y[0][0];l+=y[0][1]});return[w,l]};

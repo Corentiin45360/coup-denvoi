@@ -715,6 +715,87 @@ def trouveur(P, names):
     return f
 
 
+TMLB = "https://stats.tennismylife.org/data/"
+HFB = "https://huggingface.co/datasets/minmaxxxer/atp-wta-matches-with-odds/resolve/main/"
+
+
+def nom_hf(n):
+    """« Sinner J. » -> « J. Sinner » (le format attendu par le trouveur)."""
+    m = re.match(r"^(.+?)\s+((?:[A-Z]\.\s?)+)$", (n or "").strip())
+    return f"{m.group(2).strip()} {m.group(1)}" if m else (n or "")
+
+
+def tml(tour, ms):
+    """Ajoute, avec leurs statistiques de service (aces...), les matchs parus depuis la fin de la base Sackmann.
+    Source 1 : TennisMyLife (mise à jour quotidienne, usage non commercial). Source 2 (secours) : jeu de données Hugging Face (hebdomadaire)."""
+    base_last = max((m["ts"] for m in ms if not m.get("x")), default="0")
+    sources = []
+    for y in (ANNEE - 1, ANNEE):
+        if tour == "atp":
+            sources.append(("TML", [f"{TMLB}{y}.csv"], y, False))
+        else:
+            sources.append(("TML", [f"{TMLB}{y}_wta.csv", f"{TMLB}wta_{y}.csv", f"{TMLB}{y}wta.csv"], y, False))
+    rows, vus = [], []
+    for nom, urls, y, hf in sources:
+        got = None
+        for u in urls:
+            try:
+                got = get(u, 90, BROW)
+                break
+            except Exception as e:
+                err = str(e)[:50]
+        if got is None:
+            diag.append(f"{tour} : {nom} {y} indisponible ({err})")
+            continue
+        rr = list(csv.DictReader(io.StringIO(got)))
+        rows += [r for r in rr if (r.get("tourney_date") or "") >= base_last]
+        vus.append(f"{nom} {y}: {len(rr)}")
+    if not any(v.startswith("TML") for v in vus):
+        try:
+            rr = list(csv.DictReader(io.StringIO(get(f"{HFB}{tour}_matches_{ANNEE - 1}.csv", 90, BROW))))
+            for r in rr:
+                r["winner_name"], r["loser_name"] = nom_hf(r.get("winner_name")), nom_hf(r.get("loser_name"))
+                r["_hf"] = "1"
+            rows += [r for r in rr if (r.get("tourney_date") or "") >= base_last]
+            vus.append(f"HF {ANNEE - 1}: {len(rr)}")
+        except Exception as e:
+            diag.append(f"{tour} : source de secours indisponible ({str(e)[:50]})")
+    if not rows:
+        diag.append(f"{tour} : aucune source de stats récentes ({', '.join(vus) or 'rien'})")
+        return ms
+    P, info, H, names = par_joueur(ms)
+    trouve = trouveur(P, names)
+    paires = {(frozenset((m["wid"], m["lid"])), m["ts"]) for m in ms if m["ts"] >= base_last}
+    paires_s = {frozenset((m["wid"], m["lid"])) for m in ms if m["ts"] >= base_last}
+    ok_nom = {}
+
+    def ident(nm):
+        if nm not in ok_nom:
+            pid = trouve(nm)
+            ok_nom[nm] = pid or tour + "X" + norm(nm)[:40]
+        return ok_nom[nm]
+    neufs, inconnus = [], set()
+    for r in rows:
+        w, l = ident(r.get("winner_name") or ""), ident(r.get("loser_name") or "")
+        if frozenset((w, l)) in paires_s:
+            continue
+        for q, pid in (("winner", w), ("loser", l)):
+            if pid.startswith(tour + "X"):
+                inconnus.add(r.get(q + "_name"))
+            r[q + "_id"] = pid[len(tour):]
+        neufs.append(r)
+    if not neufs:
+        diag.append(f"{tour} : stats récentes : rien de nouveau ({', '.join(vus)})")
+        return ms
+    add = prepare(neufs, tour)
+    for m in add:
+        m["mn"] += 200000
+    avec = sum(1 for m in add if m["wst"] or m["lst"])
+    ms = sorted(ms + add, key=lambda m: (m["ts"], m["ro"], m["mn"]))
+    diag.append(f"{tour} : +{len(add)} matchs récents avec stats (dont {avec} avec service), du {add[0]['ts']} au {add[-1]['ts']} [{', '.join(vus)}] ; {len(inconnus)} joueurs hors base")
+    return ms
+
+
 def rang_tour(rd):
     r = (rd or "").lower()
     for k, v in (("final", 7), ("semi", 6), ("quarter", 5), ("16", 4), ("32", 3), ("64", 2), ("128", 1)):
@@ -825,6 +906,10 @@ def main():
         if not ms:
             diag.append(f"{tour} : aucune donnée Sackmann")
             continue
+        try:
+            ms = tml(tour, ms)
+        except Exception as e:
+            erreurs.append(f"{tour} : stats récentes : {e}")
         try:
             ms = completer(tour, ms)
         except Exception as e:
@@ -949,10 +1034,6 @@ def main():
                 matchs.append(m)
         diag.append(f"ESPN {tour} : {len([x for x in matchs if x['tour'] == tour])} matchs de simple")
 
-    try:
-        sonde_stats2()
-    except Exception as e:
-        diag.append(f"sonde stats2 : {e}")
     diag.append("ESPN cotes (exemple) : " + (ODDS_EX[0] if ODDS_EX else "aucune cote dans les données ESPN"))
     diag.append(f"ESPN : {len(VUS)} événements différents vus")
     diag.append("ESPN coupes/équipes vues : " + (" | ".join(sorted(VUS2)[:12]) or "aucune"))
