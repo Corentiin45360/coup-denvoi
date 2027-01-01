@@ -17,8 +17,13 @@ UA = {"User-Agent": "Mozilla/5.0 (Statsco robot)"}
 diag, erreurs = [], []
 
 
-def get(url, t=60):
-    req = urllib.request.Request(url, headers=UA)
+BROW = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
+        "Accept": "application/json,text/plain,*/*", "Accept-Language": "en-US,en;q=0.9",
+        "Referer": "https://www.espn.com/", "Origin": "https://www.espn.com"}
+
+
+def get(url, t=60, h=None):
+    req = urllib.request.Request(url, headers=h or UA)
     with urllib.request.urlopen(req, timeout=t) as r:
         return r.read().decode("utf-8", "replace")
 
@@ -382,8 +387,19 @@ def fiche(pid, P, info, E, ES, CS, surf, cut52, cut3y, tkey, D, moy_ace):
 
 # ------------------------------------------------------------------ ESPN
 def espn(tour, jour):
-    url = f"https://site.api.espn.com/apis/site/v2/sports/tennis/{tour}/scoreboard?dates={jour:%Y%m%d}"
-    j = json.loads(get(url, 30))
+    d = f"{jour:%Y%m%d}"
+    urls = [f"https://site.api.espn.com/apis/site/v2/sports/tennis/{tour}/scoreboard?dates={d}",
+            f"https://site.web.api.espn.com/apis/site/v2/sports/tennis/{tour}/scoreboard?dates={d}",
+            f"https://site.api.espn.com/apis/site/v2/sports/tennis/{tour}/scoreboard?dates={d}&lang=en&region=us"]
+    j, err = None, None
+    for u in urls:
+        try:
+            j = json.loads(get(u, 30, BROW))
+            break
+        except Exception as e:
+            err = f"{e} ({u.split('/')[2]})"
+    if j is None:
+        raise RuntimeError(err)
     out = []
     for ev in j.get("events", []):
         tn = ev.get("name") or ev.get("shortName") or ""
