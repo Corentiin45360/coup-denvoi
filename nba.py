@@ -17,8 +17,16 @@ ALIAS = {"NY": "NYK", "GS": "GSW", "SA": "SAS", "NO": "NOP", "UTAH": "UTA", "WSH
 def appel(cle, chemin, params):
     url = API + chemin + "?" + urllib.parse.urlencode(params)
     req = urllib.request.Request(url, headers={"X-Api-Key": cle, "Accept": "application/json", "User-Agent": "statsco-robot"})
-    with urllib.request.urlopen(req, timeout=40) as r:
-        x = json.loads(r.read().decode("utf-8"))
+    try:
+        with urllib.request.urlopen(req, timeout=40) as r:
+            x = json.loads(r.read().decode("utf-8"))
+    except urllib.error.HTTPError as err:
+        corps = ""
+        try:
+            corps = err.read().decode("utf-8")[:300]
+        except Exception:
+            pass
+        raise RuntimeError(f"HTTP {err.code} pour {urllib.parse.urlencode(params)} : {corps}")
     return x if isinstance(x, list) else (x.get("data") or x.get("results") or []) if isinstance(x, dict) else []
 
 
@@ -80,32 +88,33 @@ if __name__ == "__main__":
             requetes += 1
             time.sleep(0.4)
             return appel(cle, "basketballgames", dict(params, league="nba"))
+        def garder(page):
+            global champs
+            for g in page:
+                if not champs and isinstance(g, dict):
+                    champs = sorted(g.keys())
+                m = compact(g)
+                if m:
+                    memoire[m["i"]] = m
         try:
+            # premier lancement : une requête par équipe (moins de 50 matchs chacune, saison en cours)
             if sum(1 for m in memoire.values() if m["s"] == "final") < 20:
-                # premier lancement : toute la saison déjà jouée, 50 matchs par page
-                off = 0
-                while off < 2500:
-                    page = lire({"season": saison, "status": "final", "limit": 50, "offset": off})
-                    for g in page:
-                        if not champs and isinstance(g, dict):
-                            champs = sorted(g.keys())
-                        m = compact(g)
-                        if m:
-                            memoire[m["i"]] = m
-                    if len(page) < 50:
-                        break
-                    off += 50
+                for ab in SURNOMS.values():
+                    try:
+                        garder(lire({"team": ab, "status": "final", "limit": 50}))
+                    except RuntimeError as err:
+                        erreurs.append(str(err))
+                        if len(erreurs) >= 3:
+                            break
             # chaque lancement : 4 jours passés (scores), aujourd'hui et 5 jours à venir (programme)
             for k in range(-4, 6):
                 jour = (et + timedelta(days=k)).isoformat()
-                for g in lire({"date": jour, "limit": 50}):
-                    if not champs and isinstance(g, dict):
-                        champs = sorted(g.keys())
-                    m = compact(g)
-                    if m:
-                        memoire[m["i"]] = m
-        except urllib.error.HTTPError as err:
-            erreurs.append(f"API Ninjas : HTTP {err.code}")
+                try:
+                    garder(lire({"date": jour}))
+                except RuntimeError as err:
+                    erreurs.append(str(err))
+                    if len(erreurs) >= 6:
+                        break
         except Exception as err:
             erreurs.append(f"API Ninjas : {err}")
     matchs = sorted(memoire.values(), key=lambda m: (m.get("t") or "", m["i"]))
