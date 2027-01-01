@@ -529,7 +529,7 @@ def uc_charge():
     except Exception as e:
         erreurs.append(f"UC competitions : {str(e)[:80]}")
     lo, hi = (MAINT - dt.timedelta(days=1)).strftime("%Y-%m-%d"), (MAINT + dt.timedelta(days=7)).strftime("%Y-%m-%d")
-    vus_type, n_fen = set(), 0
+    vus_type, n_fen, ech = set(), 0, []
     for it in items:
         try:
             c = ref(it)
@@ -542,8 +542,13 @@ def uc_charge():
             cps = ref(c.get("competitors")) if isinstance(c.get("competitors"), dict) else c.get("competitors")
             if isinstance(cps, dict):
                 cps = cps.get("items", [])
-            cps = sorted(cps or [], key=lambda x: x.get("order", 0))
-            if "double" in typ or len(cps) != 2 or any("athlete" not in x for x in cps):
+            cps = [ref(x) for x in (cps or [])]
+            cps = sorted(cps, key=lambda x: x.get("order", 0) if isinstance(x, dict) else 0)
+            if "double" in typ:
+                continue
+            if len(cps) != 2 or any("athlete" not in x for x in cps):
+                if len(ech) < 3:
+                    ech.append(f"[{typ[:50]}] n={len(cps)} clés={','.join(list(cps[0].keys())[:14]) if cps and isinstance(cps[0], dict) else '-'} | comp={','.join(list(c.keys())[:16])}")
                 continue
             noms = []
             for x in cps:
@@ -566,7 +571,7 @@ def uc_charge():
             if len(erreurs) > 12:
                 break
     diag.append(f"UC core : {len(items)} compétitions, {n_fen} dans la fenêtre de dates, {len(out)} matchs de simple retenus"
-                + ("" if out else " | clés événement : " + ",".join(list(ev.keys())[:20]) + " | types : " + " ; ".join(sorted(vus_type))[:200]))
+                + ("" if out else " | types : " + " ; ".join(sorted(t[:45] for t in vus_type))[:300] + " | ÉCHANTILLONS : " + " || ".join(ech)))
     return out
 
 
