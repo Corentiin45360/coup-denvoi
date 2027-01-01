@@ -46,5 +46,6 @@ jobs:
           git add buteurs.json 2>/dev/null || true
           git add tennis.json 2>/dev/null || true
           git add tennis_chemins.json 2>/dev/null || true
+          git add tennis_extra.json 2>/dev/null || true
           git diff --cached --quiet || git commit -m "Mise à jour des données"
           git push
