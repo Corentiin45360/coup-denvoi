@@ -421,13 +421,14 @@ def fiche(pid, P, info, E, ES, CS, surf, cut52, cut3y, tkey, D, moy_ace):
         "tr": {y: [wl(x), [[r["rd"], r["opp"], r["ork"], 1 if r["w"] else 0, r["sc"]] for r in x]]
                for y, x in sorted(tour.items(), reverse=True)},
         "st": {"an": bloc(an, D), "sf": bloc(sf, D), "car": bloc(R, D)},
+        "acs": next((i for i, r in enumerate(last) if r["st"]), len(last)),
         "ac": ac20, "acr": rate, "acv": var, "acc": conc_m,
         "dsf": len(sf), "dan": len(an),
     }
 
 
 # ------------------------------------------------------------------ ESPN
-VUS, VUS2, ODDS_EX = set(), set(), []
+VUS, VUS2, ODDS_EX, EXPOST = set(), set(), [], []
 
 
 def espn(tour, jour):
@@ -480,6 +481,8 @@ def espn(tour, jour):
                     ls.append([int(v.get("value", 0)) for v in (x.get("linescores") or []) if v.get("value") is not None])
                 score = " ".join(f"{a}-{b}" for a, b in zip(ls[0], ls[1])) if ls[0] and ls[1] else ""
                 win = [bool(x.get("winner")) for x in cps]
+                if st.get("state") == "post" and not EXPOST and ev.get("id") and c.get("id"):
+                    EXPOST.append((tour, str(ev.get("id")), str(c.get("id")), [str(x.get("id") or "") for x in cps]))
                 out.append(dict(
                     id=str(c.get("id") or ""), tn=tn, t=c.get("date") or c.get("startDate") or "",
                     rd=((c.get("round") or {}).get("displayName") or ""), etat=st.get("state") or "pre",
@@ -582,6 +585,33 @@ def uc_matchs(jour):
             erreurs.append(f"UC : {str(e)[:100]}")
     k = f"{jour:%Y-%m-%d}"
     return [c for c in UCC["all"] if c["t"][:10] == k]
+
+
+def sonde_stats():
+    """Diagnostic : ESPN fournit-il des statistiques (aces...) pour un match terminé ? Rien n'est utilisé ailleurs."""
+    if not EXPOST:
+        diag.append("sonde stats : aucun match terminé vu")
+        return
+    tour, eid, cid, pids = EXPOST[0]
+    B = f"https://sports.core.api.espn.com/v2/sports/tennis/leagues/{tour}/events/{eid}/competitions/{cid}"
+    essais = [B + "?lang=en&region=us"]
+    for p in pids[:1]:
+        if p:
+            essais += [f"{B}/competitors/{p}/statistics?lang=en&region=us", f"{B}/competitors/{p}?lang=en&region=us"]
+    essais += [f"https://site.api.espn.com/apis/site/v2/sports/tennis/{tour}/summary?event={cid}",
+               f"https://site.web.api.espn.com/apis/site/v2/sports/tennis/{tour}/summary?event={eid}"]
+    for u in essais:
+        try:
+            t = get(u, 20, BROW)
+            ks = ""
+            try:
+                j = json.loads(t)
+                ks = " clés=" + ",".join(list(j.keys())[:25]) if isinstance(j, dict) else ""
+            except Exception:
+                pass
+            diag.append("sonde stats OK " + u.split("espn.com")[1][:110] + ks + " | " + ("ACE" if re.search(r"ace", t, re.I) else "pas d'ace") + " | " + t[:220].replace("\n", " "))
+        except Exception as e:
+            diag.append("sonde stats échec " + u.split("espn.com")[1][:110] + " : " + str(e)[:60])
 
 
 def sonde_uc():
@@ -885,6 +915,10 @@ def main():
                 matchs.append(m)
         diag.append(f"ESPN {tour} : {len([x for x in matchs if x['tour'] == tour])} matchs de simple")
 
+    try:
+        sonde_stats()
+    except Exception as e:
+        diag.append(f"sonde stats : {e}")
     diag.append("ESPN cotes (exemple) : " + (ODDS_EX[0] if ODDS_EX else "aucune cote dans les données ESPN"))
     diag.append(f"ESPN : {len(VUS)} événements différents vus")
     diag.append("ESPN coupes/équipes vues : " + (" | ".join(sorted(VUS2)[:12]) or "aucune"))
