@@ -474,6 +474,136 @@ def meteo(lat, lon, iso):
 
 
 # ------------------------------------------------------------------ principal
+EXTRA = "tennis_extra.json"
+
+
+def trouveur(P, names):
+    lim = (MAINT.date() - dt.timedelta(days=900)).strftime("%Y%m%d")
+    idx, der, idx2, init, act = {}, {}, {}, defaultdict(list), []
+    for pid, R in P.items():
+        if R[-1]["d"] >= lim:
+            k = norm(names[pid])
+            if k not in idx or R[-1]["d"] >= der.get(k, ""):
+                idx[k], der[k] = pid, R[-1]["d"]
+            idx2.setdefault(tkn(names[pid]), []).append(pid)
+            parts = names[pid].split()
+            if len(parts) >= 2:
+                init[norm(parts[-1]) + norm(parts[0])[:1]].append(pid)
+                act.append((pid, {norm(x) for x in parts}))
+
+    def f(nm):
+        pid = idx.get(norm(nm))
+        if pid is None and len(idx2.get(tkn(nm), [])) == 1:
+            pid = idx2[tkn(nm)][0]
+        parts = nm.split()
+        if pid is None and len(parts) >= 2:
+            cand = init.get(norm(parts[-1]) + norm(parts[0])[:1], [])
+            pid = cand[0] if len(cand) == 1 else None
+        if pid is None and len(parts) >= 2:
+            tk = {norm(x) for x in parts}
+            cand = [p for p, t in act if len(t) >= 2 and len(tk) >= 2 and (t <= tk or tk <= t)]
+            pid = cand[0] if len(cand) == 1 else None
+        return pid
+    return f
+
+
+def rang_tour(rd):
+    r = (rd or "").lower()
+    for k, v in (("final", 7), ("semi", 6), ("quarter", 5), ("16", 4), ("32", 3), ("64", 2), ("128", 1)):
+        if k in r and not (k == "final" and ("semi" in r or "quarter" in r)):
+            return v
+    return 3
+
+
+def completer(tour, ms):
+    """Ajoute les matchs terminés vus sur ESPN depuis la fin de la base Sackmann (sans stats de service)."""
+    base_last = ms[-1]["ts"]
+    hier = MAINT.date() - dt.timedelta(days=1)
+    debut = dt.datetime.strptime(base_last, "%Y%m%d").date()
+    debut = max(debut, hier - dt.timedelta(days=260))
+    if debut > hier:
+        return ms
+    try:
+        cache = json.load(open(EXTRA)).get(tour, {})
+    except Exception:
+        cache = {}
+    recs = cache.get("matchs", [])
+    vus = {(r["i"], tuple(r["n"])) for r in recs}
+    jusque = cache.get("jusque")
+    d = debut
+    if jusque:
+        d = max(d, dt.datetime.strptime(jusque, "%Y%m%d").date() + dt.timedelta(days=1))
+    echecs, dernier_ok, n_jours = 0, (jusque and dt.datetime.strptime(jusque, "%Y%m%d").date()) or debut - dt.timedelta(days=1), 0
+    while d <= hier:
+        try:
+            prog = espn(tour, d)
+            echecs = 0
+        except Exception as e:
+            echecs += 1
+            if echecs >= 5:
+                erreurs.append(f"ESPN {tour} rattrapage interrompu au {d} : {e}")
+                break
+            d += dt.timedelta(days=1)
+            continue
+        if echecs == 0 and dernier_ok == d - dt.timedelta(days=1):
+            dernier_ok = d
+        n_jours += 1
+        for c in prog:
+            if c["etat"] != "post" or c["gagnant"] is None or not c["score"]:
+                continue
+            k = (c["id"], tuple(c["noms"]))
+            if k in vus:
+                continue
+            vus.add(k)
+            recs.append(dict(i=c["id"], n=c["noms"], tn=c["tn"], rd=c["rd"], sc=c["score"], g=c["gagnant"],
+                             d=(c["t"] or f"{d:%Y-%m-%d}")[:10].replace("-", "")))
+        d += dt.timedelta(days=1)
+    try:
+        json.dump({**(json.load(open(EXTRA)) if __import__("os").path.exists(EXTRA) else {}),
+                   tour: {"jusque": f"{dernier_ok:%Y%m%d}", "matchs": recs}}, open(EXTRA, "w"), ensure_ascii=False, separators=(",", ":"))
+    except Exception as e:
+        erreurs.append(f"{EXTRA} : {e}")
+    if not recs:
+        return ms
+    P, info, H, names = par_joueur(ms)
+    trouve = trouveur(P, names)
+    T = {}
+    for m in ms:
+        T[norm(m["tn"])] = (m["surf"], m["lv"])
+    paires = {frozenset((m["wid"], m["lid"])) for m in ms if m["ts"] == base_last}
+    ajoutes = []
+    for n_, r in enumerate(sorted(recs, key=lambda x: x["d"])):
+        if r["d"] < base_last:
+            continue
+        ids = []
+        for nm in r["n"]:
+            pid = trouve(nm)
+            ids.append(pid or tour + "X" + norm(nm)[:40])
+        g = r["g"]
+        w, l = (ids[0], ids[1]) if g == 0 else (ids[1], ids[0])
+        if frozenset((w, l)) in paires:
+            continue
+        wn, ln_ = (r["n"][0], r["n"][1]) if g == 0 else (r["n"][1], r["n"][0])
+        tnorm = norm(r["tn"])
+        best = None
+        for k, v in T.items():
+            if k and (k in tnorm or tnorm in k) and (best is None or len(k) > len(best[0])):
+                best = (k, v)
+        surf, lv = best[1] if best else ("hard", "")
+        sc = r["sc"] if g == 0 else flip(r["sc"])
+        iw, il = info.get(w, {}), info.get(l, {})
+        ajoutes.append(dict(
+            ts=r["d"], mn=100000 + n_, ro=rang_tour(r["rd"]), rd=r["rd"], tn=r["tn"], lv=lv, surf=surf,
+            bo=5 if (tour == "atp" and lv == "G") else 3, sc=sc, ret=False, wid=w, lid=l, wn=wn, ln=ln_,
+            wrk=iw.get("rk"), lrk=il.get("rk"), wioc=iw.get("ioc", ""), lioc=il.get("ioc", ""),
+            wh=iw.get("h", ""), lh=il.get("h", ""), wht=iw.get("ht"), lht=il.get("ht"),
+            wag=iw.get("ag"), lag=il.get("ag"), wst=None, lst=None))
+    if ajoutes:
+        ms = sorted(ms + ajoutes, key=lambda m: (m["ts"], m["ro"], m["mn"]))
+        diag.append(f"{tour} : +{len(ajoutes)} matchs récents depuis ESPN (du {ajoutes[0]['ts']} au {ajoutes[-1]['ts']}), sans stats de service")
+    return ms
+
+
 def main():
     tours = {}
     for tour in ("atp", "wta"):
@@ -486,6 +616,10 @@ def main():
         if not ms:
             diag.append(f"{tour} : aucune donnée Sackmann")
             continue
+        try:
+            ms = completer(tour, ms)
+        except Exception as e:
+            erreurs.append(f"{tour} : rattrapage ESPN : {e}")
         E, ES, CS = elos(ms)
         P, info, H, names = par_joueur(ms)
         cut52 = (MAINT.date() - dt.timedelta(days=364)).strftime("%Y%m%d")
@@ -599,7 +733,7 @@ def main():
         diag.append("joueurs non reconnus : " + ", ".join(inconnus[:12]) + ("…" if len(inconnus) > 12 else ""))
     matchs.sort(key=lambda m: m["t"])
     out = {"maj": MAINT.strftime("%Y-%m-%d %H:%M UTC"), "source": "Jeff Sackmann (CC BY-NC-SA 4.0), ESPN, Open-Meteo",
-           "arret": {t: Z["dern"] for t, Z in tours.items()}, "diag": diag, "erreurs": erreurs, "matchs": matchs, "joueurs": joueurs}
+           "arret": {t: Z["dern"] for t, Z in tours.items() if Z["dern"] < (MAINT.date() - dt.timedelta(days=6)).strftime("%Y%m%d")}, "diag": diag, "erreurs": erreurs, "matchs": matchs, "joueurs": joueurs}
     with open("tennis.json", "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
     print("\n".join(diag + erreurs))
