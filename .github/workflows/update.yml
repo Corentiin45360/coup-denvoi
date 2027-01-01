@@ -22,9 +22,6 @@ jobs:
         continue-on-error: true
         env:
           FOOTBALL_DATA_TOKEN: ${{ secrets.FOOTBALL_DATA_TOKEN }}
-      - run: python bigballs.py
-        continue-on-error: true
-        env:
           BIGBALLS_KEY: ${{ secrets.BIGBALLS_KEY }}
       - name: Enregistrer les données
         run: |
@@ -34,6 +31,5 @@ jobs:
           git add faits.json 2>/dev/null || true
           git add joueurs.json 2>/dev/null || true
           git add penalties.json 2>/dev/null || true
-          git add bigballs_test.json 2>/dev/null || true
           git diff --cached --quiet || git commit -m "Mise à jour des données"
           git push
