@@ -154,6 +154,16 @@ footer{padding:12px 0}
 .nbgm .nblg,.nbtb .nblg{display:inline-grid;width:20px;height:20px;font-size:7px;margin-right:5px;vertical-align:middle}
 .nbtb .tm .nblg{width:22px;height:22px;flex:none;margin:0}
 .nbr .nbd5{display:block;white-space:nowrap}.nbr .nbd5 i{width:13px;height:13px;font-size:8px;line-height:13px;margin:4px 1px 0 0;border-radius:3px}
+.nbm{display:grid!important;grid-template-columns:48px 1fr 62px;gap:8px;align-items:center;padding:10px 12px!important;margin-bottom:8px!important;border-radius:14px!important}
+.nbhr{font:800 13.5px Figtree;color:#ff6a1f;text-align:center}
+.nbl2{display:flex;align-items:center;gap:7px;padding:3px 0;min-width:0}
+.nbl2 img,.nbl2 .nblg{width:26px;height:26px;flex:none;font-size:8px}
+.nbl2 b{font:800 14px Figtree;white-space:nowrap}.nbl2 small{color:#9a9aa6;font-size:11.5px;white-space:nowrap}
+.nbl2 .nbd5{margin-left:auto;white-space:nowrap}.nbl2 .nbd5 i{width:10px;height:10px;font-size:0;line-height:10px;margin:0 1px 0 0;border-radius:3px}
+.nbl2 em{font:800 16px Figtree;font-style:normal;color:#9a9aa6;min-width:26px;text-align:right}.nbl2 em.g{color:#3ddc84}
+.nbpr{text-align:center}.nbpr b{font:800 15px Figtree;display:block;line-height:1}.nbpr small{color:#9a9aa6;font-size:10.5px}
+.nbpr div{height:5px;background:#26262e;border-radius:5px;overflow:hidden;margin-top:3px}.nbpr span{display:block;height:100%}
+.nbfin{color:#9a9aa6;font:700 11px Figtree;text-align:center}
 </style></head><body><main id="app"></main>
 <script>
 const N={LUG:'Lugano',RSB:'Étoile Rouge',HAJ:'Hajduk Split',AJA:'Ajax',GEN:'La Gantoise',AGF:'AGF Aarhus',EGN:'Egnatia',MID:'Midtjylland',KUP:'KuPS',TRA:'Trabzonspor',MJA:'Mjällby',INT:'Inter d’Escaldes',PAN:'Panathinaïkos',BOR:'Borac',CSK:'CSKA Sofia',MON:'Monaco',RIG:'Riga',KAI:'Kaïrat',CRA:'U. Craiova',GET:'Getafe',ATA:'Atalanta',PAF:'Pafos',BHA:'Brighton',KAU:'Kauno Žalgiris',COP:'Copenhague',BRA:'Braga',TWE:'Twente',THU:'Thoune',HEA:'Hearts',NOR:'Nordsjælland',STV:'Saint-Trond',IBE:'Iberia 1999',FRE:'Fribourg',JAB:'Jablonec',BRN:'Brann',LIN:'Lincoln Red Imps'};
@@ -286,12 +296,12 @@ function nbListe(garder){
  else corps=`<div class="dk" style="margin-top:6px">${jm.length} match${jm.length>1?'s':''} · ${nbFr(nbJour,{weekday:'long',day:'numeric',month:'long'})}</div>`+jm.map(nbCarte).join('');
  app.innerHTML=entete('nba')+strip+corps+foot;if(!garder)scrollTo(0,0)}
 function nbCarte(m){
- const fin=nbFin(m),T=nbTable(fin,'s'),p=nbProb(m,fin);
- const eq=(tm,dom)=>{const r=T.by[tm],gs=nbGames(fin,tm),fini=m.s=='final',sc=dom?m.hs:m.as,ad=dom?m.as:m.hs;
-  return`<div class="nbt">${nbLogo(tm)}<div><b>${nbN(tm)}</b><small>${r.w} V – ${r.l} D · ${nbRk(T,tm)} · ${dom?'à domicile':'à l’extérieur'}</small><span class="nbd5">${nbDots(gs,5)}</span></div>${fini?`<span class="nbsc ${sc>ad?'g':'p'}">${sc}</span>`:''}</div>`};
- const fini=m.s=='final';
- const ch=p==null||fini?'':`<div class="nbch">CHANCE DE GAGNER<div><span style="width:${p*100}%;background:#ff6a1f"></span><span style="width:${(1-p)*100}%;background:#7c5cff"></span></div><p><span>${m.h} ${Math.round(p*100)} %</span><span>${Math.round((1-p)*100)} % ${m.a}</span></p></div>`;
- return`<button class="nbm" onclick="nbOuvrir('${m.i}')"><div class="nbh"><span>${fini?'Terminé':m.s=='in_progress'?'En cours':'Coup d’envoi'}</span><b>${fini?'':nbHeure(m.t)}</b></div>${eq(m.a,0)}${eq(m.h,1)}${ch}<span class="nbgo">Fiche du match</span></button>`}
+ const fin=nbFin(m),T=nbTable(fin,'s'),p=nbProb(m,fin),fini=m.s=='final';
+ const ligne=(tm,dom)=>{const r=T.by[tm],gs=nbGames(fin,tm),sc=dom?m.hs:m.as,ad=dom?m.as:m.hs;
+  return`<div class="nbl2">${nbLogo(tm)}<b>${nbN(tm)}</b><small>${r.w}-${r.l}</small><span class="nbd5">${nbDots(gs,5)}</span>${fini?`<em class="${sc>ad?'g':''}">${sc}</em>`:''}</div>`};
+ const fa=p==null||fini?'':p<.5?m.a:m.h,pf=p==null?0:Math.round((p<.5?1-p:p)*100);
+ const droite=fini?'<span class="nbfin">Terminé</span>':p==null?'':`<div class="nbpr"><b>${pf} %</b><small>${fa}</small><div><span style="width:${pf}%;background:${fa==m.h?'#ff6a1f':'#7c5cff'}"></span></div></div>`;
+ return`<button class="nbm" onclick="nbOuvrir('${m.i}')"><div class="nbhr">${fini?'Fin':nbHeure(m.t)}</div><div class="nbeq">${ligne(m.a,0)}${ligne(m.h,1)}</div>${droite}</button>`}
 function nbOuvrir(id){nbId=id;nbFiche()}
 function nbT(k,o){o?NO.add(k):NO.delete(k)}
 function nbSet(k,v){NS[k]=v;const y=scrollY;nbFiche(1);scrollTo(0,y)}
