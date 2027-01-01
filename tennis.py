@@ -544,11 +544,9 @@ def uc_charge():
                 cps = cps.get("items", [])
             cps = [ref(x) for x in (cps or [])]
             cps = sorted(cps, key=lambda x: x.get("order", 0) if isinstance(x, dict) else 0)
-            if "double" in typ:
-                continue
-            if len(cps) != 2 or any("athlete" not in x for x in cps):
+            if len(cps) != 2 or any(not isinstance(x, dict) or "athlete" not in x for x in cps):
                 if len(ech) < 3:
-                    ech.append(f"[{typ[:50]}] n={len(cps)} clés={','.join(list(cps[0].keys())[:14]) if cps and isinstance(cps[0], dict) else '-'} | comp={','.join(list(c.keys())[:16])}")
+                    ech.append(f"[{typ[:40]}] n={len(cps)} comp={','.join(list(c.keys())[:18])} c0={json.dumps(cps[0], ensure_ascii=False)[:420] if cps else '-'}")
                 continue
             noms = []
             for x in cps:
