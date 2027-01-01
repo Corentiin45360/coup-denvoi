@@ -465,6 +465,8 @@ const tnWL=w=>w&&w[0]+w[1]?Math.round(100*w[0]/(w[0]+w[1])):null;
 const tnJ=(m,i)=>TN.joueurs[m.k[i]];
 const tnRd=r=>{r=r||'';const m=r.match(/Round of (\d+)/);if(m)return (+m[1]/2)+'e de finale';return ({'Final':'Finale','Semifinal':'Demi-finale','Semifinals':'Demi-finale','Quarterfinal':'Quart de finale','Quarterfinals':'Quart de finale','1st Round':'1er tour','2nd Round':'2e tour','3rd Round':'3e tour','4th Round':'4e tour','Round Robin':'Poules'})[r]||r};
 const tnRdS=r=>({'Finale':'F','Demi-finale':'½','Quart de finale':'¼'})[tnRd(r)]||'';
+const TNOM=[['brisbane','Brisbane','🇦🇺'],['asb|auckland','Auckland','🇳🇿'],['adelaide','Adelaide','🇦🇺'],['hong kong','Hong Kong','🇭🇰'],['united cup','United Cup','🇦🇺'],['australian open','Open d’Australie','🇦🇺'],['roland|french open','Roland-Garros','🇫🇷'],['wimbledon','Wimbledon','🇬🇧'],['us open','US Open','🇺🇸'],['indian wells|bnp','Indian Wells','🇺🇸'],['miami','Miami','🇺🇸'],['monte','Monte-Carlo','🇲🇨'],['madrid','Madrid','🇪🇸'],['rome|italian open|internazionali','Rome','🇮🇹'],['cincinnati','Cincinnati','🇺🇸'],['toronto','Toronto','🇨🇦'],['montreal|national bank','Montréal','🇨🇦'],['shanghai','Shanghai','🇨🇳'],['paris','Paris','🇫🇷'],['dubai','Dubaï','🇦🇪'],['doha|qatar','Doha','🇶🇦'],['rotterdam','Rotterdam','🇳🇱'],['acapulco','Acapulco','🇲🇽'],['barcelona','Barcelone','🇪🇸'],['halle|terra wortmann','Halle','🇩🇪'],['queen','Londres (Queen’s)','🇬🇧'],['stuttgart','Stuttgart','🇩🇪'],['hamburg','Hambourg','🇩🇪'],['basel|swiss indoors','Bâle','🇨🇭'],['vienna|erste bank','Vienne','🇦🇹'],['beijing|china open','Pékin','🇨🇳'],['tokyo|japan open','Tokyo','🇯🇵'],['stockholm','Stockholm','🇸🇪'],['marseille','Marseille','🇫🇷'],['montpellier','Montpellier','🇫🇷'],['dallas','Dallas','🇺🇸'],['delray','Delray Beach','🇺🇸'],['buenos aires','Buenos Aires','🇦🇷'],['rio','Rio','🇧🇷'],['santiago|chile','Santiago','🇨🇱'],['munich|bmw','Munich','🇩🇪'],['geneva|gen(e|è)ve','Genève','🇨🇭'],['lyon','Lyon','🇫🇷'],['estoril','Estoril','🇵🇹'],['eastbourne','Eastbourne','🇬🇧'],['mallorca','Majorque','🇪🇸'],['newport','Newport','🇺🇸'],['washington|citi open','Washington','🇺🇸'],['atlanta','Atlanta','🇺🇸'],['chengdu','Chengdu','🇨🇳'],['zhuhai','Zhuhai','🇨🇳'],['seoul|korea','Séoul','🇰🇷'],['antwerp','Anvers','🇧🇪'],['metz','Metz','🇫🇷'],['sofia','Sofia','🇧🇬'],['astana','Astana','🇰🇿'],['cordoba','Cordoba','🇦🇷'],['houston','Houston','🇺🇸'],['marrakech','Marrakech','🇲🇦'],['bastad|båstad','Båstad','🇸🇪'],['gstaad','Gstaad','🇨🇭'],['kitzb','Kitzbühel','🇦🇹'],['umag|croatia','Umag','🇭🇷'],['hertogenbosch|libema','Bois-le-Duc','🇳🇱'],['nottingham','Nottingham','🇬🇧'],['berlin','Berlin','🇩🇪'],['linz','Linz','🇦🇹'],['strasbourg','Strasbourg','🇫🇷'],['rabat','Rabat','🇲🇦'],['bogot','Bogota','🇨🇴'],['charleston','Charleston','🇺🇸'],['atp finals|nitto','Turin','🇮🇹'],['davis cup','Coupe Davis','🏆'],['billie jean|bjk','Billie Jean King Cup','🏆']];
+function tnTn(m){const n=(m.tn||'').toLowerCase();for(const[k,v,f]of TNOM)if(new RegExp(k).test(n))return`${f} ${v} ${m.tour.toUpperCase()}`;return`${(m.tn||'').replace(/ presented by.*/i,'').replace(/ - [A-Z][a-z]+$/,'')} ${m.tour.toUpperCase()}`}
 const tnNm=n=>{const p=(n||'').split(' ');return p.length>1?p.slice(1).join(' '):n};
 const tnRk=r=>r?'#'+Math.round(r):'';
 function tnLoad(cb){
@@ -477,13 +479,13 @@ function tnListe(garder){
  if(!tnJour)tnJour=auj;
  const strip=`<nav class="nbday">${[-1,0,1,2].map(k=>{const d=nbJ(auj,k);return`<button aria-pressed="${tnJour==d}" onclick="tnJour='${d}';tennis(1)">${nbFr(d,{weekday:'short'})}<b>${+d.slice(8)}</b>${nbFr(d,{month:'short'})}</button>`}).join('')}</nav>`;
  const filtre=`<div class="nbtabs">${[['all','Tous'],['atp','ATP'],['wta','WTA']].map(([v,t])=>`<button aria-selected="${tnTourF==v}" onclick="tnTourF='${v}';tennis(1)">${t}</button>`).join('')}</div>`;
- const jm=TN.matchs.filter(m=>tnD(m.t)==tnJour&&(tnTourF=='all'||m.tour==tnTourF));
+ const jm=TN.matchs.filter(m=>m.s!='post'&&tnD(m.t)==tnJour&&(tnTourF=='all'||m.tour==tnTourF));
  let corps;
  if(!TN.matchs.length)corps=`<div class="card"><h3>Pas encore de données</h3><p class="mut">Le robot n’a pas encore rempli <b>tennis.json</b>. Lance « Run workflow » dans l’onglet Actions du dépôt.${TN.erreurs&&TN.erreurs.length?'<br><br>Message du robot : '+TN.erreurs.join(' ; '):''}</p></div>`;
- else if(!jm.length)corps=`<div class="card"><p class="mut">Aucun match de simple ce jour-là.</p></div>`;
+ else if(!jm.length)corps=`<div class="card"><p class="mut">Aucun match à venir ou en cours ce jour-là.</p></div>`;
  else{const g={};jm.forEach(m=>(g[m.tn+'|'+m.tour]=g[m.tn+'|'+m.tour]||[]).push(m));
   corps=`<div class="dk" style="margin-top:6px">${jm.length} match${jm.length>1?'s':''} · ${nbFr(tnJour,{weekday:'long',day:'numeric',month:'long'})}</div>`+Object.values(g).sort((a,b)=>a[0].t.localeCompare(b[0].t)).map(ms=>{const m=ms[0];
-   return`<div class="tnt"><b>${m.tn}</b><span>${m.tour.toUpperCase()}</span><span class="tns ${m.surf}">${SURFN[m.surf]}</span></div>`+ms.sort((a,b)=>a.t.localeCompare(b.t)).map(tnCarte).join('')}).join('')}
+   return`<div class="tnt"><b>${tnTn(m)}</b><span class="tns ${m.surf}">${SURFN[m.surf]}</span></div>`+ms.sort((a,b)=>a.t.localeCompare(b.t)).map(tnCarte).join('')}).join('')}
  const ar=TN.arret?Object.values(TN.arret).sort()[0]:null,note=ar?`<p class="nbn" style="margin:-4px 0 6px">Base de résultats arrêtée au ${tnDt(ar)} : forme et Elo peuvent être en retard sur les derniers tournois.</p>`:'';
  app.innerHTML=entete('tennis')+strip+filtre+note+corps+foot;if(!garder)scrollTo(0,0)}
 function tnDots(j,n){return j?j.l20.slice(0,n).reverse().map(r=>`<i class="${r[3]?'V':'D'}">${r[3]?'V':'D'}</i>`).join(''):''}
@@ -506,7 +508,7 @@ function tnFiche(garder){
  const m=TN.matchs.find(x=>x.i==tnId);if(!m){tennis();return}
  const A=m.k?tnJ(m,0):null,B=m.k?tnJ(m,1):null,n=m.nm.map(tnNm);
  const hero=`<div class="nbhero"><div>${A?`<div class="tnbig">${tnFl(A.ioc)}</div>`:''}<b>${m.nm[0]}</b><small>${A?[tnRk(A.rk),A.ag?Math.round(A.ag)+' ans':''].filter(Boolean).join(' · '):'Hors base'}</small></div><div class="mid">${m.s=='post'?'Fin':nbHeure(m.t)}<small>${tnRd(m.rd)}</small></div><div>${B?`<div class="tnbig">${tnFl(B.ioc)}</div>`:''}<b>${m.nm[1]}</b><small>${B?[tnRk(B.rk),B.ag?Math.round(B.ag)+' ans':''].filter(Boolean).join(' · '):'Hors base'}</small></div></div>`;
- const meta=`<p class="mut" style="margin:12px 0 0">${m.tour.toUpperCase()} · ${m.tn} · ${SURFN[m.surf]}${m.lv&&LVN[m.lv]?' · '+LVN[m.lv]:''} · ${nbFr(tnD(m.t),{weekday:'long',day:'numeric',month:'long'})}</p>`;
+ const meta=`<p class="mut" style="margin:12px 0 0">${tnTn(m)} · ${SURFN[m.surf]}${m.lv&&LVN[m.lv]?' · '+LVN[m.lv]:''} · ${nbFr(tnD(m.t),{weekday:'long',day:'numeric',month:'long'})}</p>`;
  let corps;
  if(!A||!B)corps=`<div class="card" style="margin-top:12px"><p class="mut">Un des joueurs n’est pas dans la base de résultats (qualifié, jeune joueur ou nom différent). Pas d’analyse pour ce match.${TN.diag?'':''}</p></div>`;
  else{
