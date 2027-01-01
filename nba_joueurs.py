@@ -20,10 +20,19 @@ STATS = ["pts", "reb", "ast", "p3", "st", "bl"]
 # colonnes d'une ligne de match : [date, adversaire, domicile(1/0), minutes, pts, reb, ast, 3pts, stl, blk, tirs tentés, 3pts tentés, titulaire, id match]
 
 
-def lire(url):
+def lire(url, essais=3, delai=90):
     req = urllib.request.Request(url, headers={"User-Agent": "statsco-robot", "Accept": "application/json"})
-    with urllib.request.urlopen(req, timeout=40) as r:
-        return json.loads(r.read().decode("utf-8"))
+    for k in range(essais):
+        try:
+            with urllib.request.urlopen(req, timeout=delai) as r:
+                return json.loads(r.read().decode("utf-8"))
+        except urllib.error.HTTPError as err:
+            if err.code in (403, 404) or k == essais - 1:
+                raise
+        except Exception:
+            if k == essais - 1:
+                raise
+        time.sleep(3)
 
 
 def abr(equipe):
@@ -87,7 +96,9 @@ def lire_boite(box, g):
     jeu = box.get("game") or {}
     h, a = jeu.get("homeTeam") or {}, jeu.get("awayTeam") or {}
     th, ta = abr(h), abr(a)
-    d = g["date"]
+    d = g.get("date") or str(jeu.get("gameEt") or jeu.get("gameTimeUTC") or "")[:10]
+    if jeu.get("gameStatus") not in (None, 3):
+        return []
     out = []
     for eq, mon, adv, dom in ((h, th, ta, 1), (a, ta, th, 0)):
         if not (mon and adv):
@@ -159,10 +170,10 @@ def principal():
     faits = set(anc.get("faits", []))
     erreurs, diag = [], []
     requetes, nouveaux, vus = 0, 0, ""
+    jeux = []
     try:
-        cal = lire(SCHEDULE)
+        cal = lire(SCHEDULE, essais=2, delai=60)
         requetes += 1
-        jeux = []
         for jd in (cal.get("leagueSchedule") or {}).get("gameDates", []):
             for g in jd.get("games", []):
                 gid = str(g.get("gameId") or "")
@@ -175,32 +186,45 @@ def principal():
                 jeux.append({"id": gid, "date": dt})
         jeux.sort(key=lambda g: (g["date"], g["id"]))
         diag.append(f"calendrier : {len(jeux)} matchs terminés cette saison")
-        for g in jeux:
-            if g["id"] in faits:
-                continue
-            try:
-                box = lire(BOX + f"boxscore_{g['id']}.json")
-                requetes += 1
-                time.sleep(0.2)
-                lignes = lire_boite(box, g)
-                if not lignes:
-                    continue
-                if not vus:
-                    vus = "oui"
-                for pid, nom, eqp, pos, adv, dom, ligne in lignes:
-                    j = joueurs.setdefault(pid, {"n": nom, "t": eqp, "p": pos, "g": []})
-                    j["n"], j["t"] = nom, eqp
-                    if pos:
-                        j["p"] = pos
-                    j["g"].append(ligne)
-                faits.add(g["id"])
-                nouveaux += 1
-            except Exception as err:
-                erreurs.append(f"match {g['id']} : {err}")
-                if len(erreurs) >= 8 and not nouveaux:
-                    break
     except Exception as err:
-        erreurs.append(f"calendrier NBA.com : {err}")
+        diag.append(f"calendrier indisponible ({err}) : lecture des matchs par numéro")
+        yy = str(saison)[2:]
+        jeux = [{"id": f"002{yy}{n:05d}", "date": None} for n in range(1, 1231)]
+    manques = 0
+    for g in jeux:
+        if g["id"] in faits:
+            continue
+        try:
+            box = lire(BOX + f"boxscore_{g['id']}.json", essais=2, delai=40)
+            requetes += 1
+            time.sleep(0.2)
+            lignes = lire_boite(box, g)
+            if not lignes:
+                manques += 1
+                if g["date"] is None and manques >= 10:
+                    break
+                continue
+            manques = 0
+            for pid, nom, eqp, pos, adv, dom, ligne in lignes:
+                j = joueurs.setdefault(pid, {"n": nom, "t": eqp, "p": pos, "g": []})
+                j["n"], j["t"] = nom, eqp
+                if pos:
+                    j["p"] = pos
+                j["g"].append(ligne)
+            faits.add(g["id"])
+            nouveaux += 1
+        except urllib.error.HTTPError as err:
+            manques += 1
+            if err.code != 404:
+                erreurs.append(f"match {g['id']} : HTTP {err.code}")
+            if g["date"] is None and manques >= 10:
+                break
+            if len(erreurs) >= 5 and not nouveaux:
+                break
+        except Exception as err:
+            erreurs.append(f"match {g['id']} : {err}")
+            if len(erreurs) >= 5 and not nouveaux:
+                break
     # tri chronologique, équipe actuelle = équipe du dernier match
     for j in joueurs.values():
         j["g"].sort(key=lambda g: (g[0], g[13]))
