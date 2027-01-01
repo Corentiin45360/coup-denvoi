@@ -232,9 +232,13 @@ function basculer(l){fermes.has(l)?fermes.delete(l):fermes.add(l);list(1)}
 function toutOuvrir(){const g=Object.keys(LGS);if(fermes.size)fermes.clear();else g.forEach(l=>fermes.add(l));list(1)}
 function entete(sp){return `<header><h1 class="logo-t"><span class="lc">C</span>Statsco</h1><nav class="sp"><button ${sp=='foot'?'aria-current="page"':''} onclick="list()">Football ⚽️</button><button ${sp=='nba'?'aria-current="page"':''} onclick="nba()">NBA 🏀</button></nav></header>`}
 // ================= NBA =================
-let NBA=null,NB=null,nbJour=null,nbId=null;const NO=new Set(['face']);const NS={pal:'tot',cl:'auto',clv:'s',fo:10,fof:'all'};
+let NBP=null,NBA=null,NB=null,nbJour=null,nbId=null;const NO=new Set(['face']);const NS={pal:'tot',cl:'auto',clv:'s',fo:10,fof:'all'};
 const NBT={ATL:['Hawks','atl','E'],BOS:['Celtics','bos','E'],BKN:['Nets','bkn','E'],CHA:['Hornets','cha','E'],CHI:['Bulls','chi','E'],CLE:['Cavaliers','cle','E'],DAL:['Mavericks','dal','W'],DEN:['Nuggets','den','W'],DET:['Pistons','det','E'],GSW:['Warriors','gs','W'],HOU:['Rockets','hou','W'],IND:['Pacers','ind','E'],LAC:['Clippers','lac','W'],LAL:['Lakers','lal','W'],MEM:['Grizzlies','mem','W'],MIA:['Heat','mia','E'],MIL:['Bucks','mil','E'],MIN:['Timberwolves','min','W'],NOP:['Pelicans','no','W'],NYK:['Knicks','ny','E'],OKC:['Thunder','okc','W'],ORL:['Magic','orl','E'],PHI:['76ers','phi','E'],PHX:['Suns','phx','W'],POR:['Trail Blazers','por','W'],SAC:['Kings','sac','W'],SAS:['Spurs','sa','W'],TOR:['Raptors','tor','E'],UTA:['Jazz','utah','W'],WAS:['Wizards','wsh','E']};
 const TEAMS=Object.keys(NBT);
+const nbCote=m=>NBP&&NBP.cotes&&NBP.cotes[m.d+'|'+m.h+'|'+m.a]||null;
+const nbSg=x=>(x>0?'+':x<0?'−':'')+String(Math.abs(x)).replace('.',',');
+const nbML=x=>x==null?'–':nbSg(x);
+const nbDec=x=>x==null?null:x>0?1+x/100:1+100/-x;
 const nbN=t=>NBT[t]?NBT[t][0]:t;
 const nbLogo=(t,c)=>NBT[t]?`<img class="${c||''}" alt="" src="https://a.espncdn.com/i/teamlogos/nba/500/${NBT[t][1]}.png" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'nblg',textContent:'${t}'}))">`:`<span class="nblg">${t}</span>`;
 const nbHeure=t=>t?new Date(t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):'';
@@ -282,7 +286,7 @@ const nbRk=(r,tm)=>r.by[tm]?`${ord(r.by[tm].crk)} ${NBT[tm][2]=='W'?'à l’Oues
 function nbLoad(cb){
  if(NBA){cb();return}
  app.innerHTML=entete('nba')+`<p class="mut" style="margin-top:14px">Chargement…</p>`;
- fetch('nba.json?'+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{NBA=j;nbPrep();cb()}).catch(()=>{NBA={matchs:[],erreurs:['nba.json introuvable']};nbPrep();cb()})}
+ fetch('nba_plus.json?'+Date.now()).then(r=>r.ok?r.json():null).catch(()=>null).then(p=>{NBP=p;return fetch('nba.json?'+Date.now())}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{NBA=j;nbPrep();cb()}).catch(()=>{NBA={matchs:[],erreurs:['nba.json introuvable']};nbPrep();cb()})}
 function nba(garder){nbLoad(()=>nbListe(garder))}
 function nbListe(garder){
  const ms=NBA.matchs.filter(m=>m.ty!='preseason');
@@ -301,7 +305,7 @@ function nbCarte(m){
   return`<div class="nbl2">${nbLogo(tm)}<b>${nbN(tm)}</b><small>${r.w}-${r.l}</small><span class="nbd5">${nbDots(gs,5)}</span>${fini?`<em class="${sc>ad?'g':''}">${sc}</em>`:''}</div>`};
  const fa=p==null||fini?'':p<.5?m.a:m.h,pf=p==null?0:Math.round((p<.5?1-p:p)*100);
  const droite=fini?'<span class="nbfin">Terminé</span>':p==null?'':`<div class="nbpr"><b>${pf} %</b><small>${fa}</small><div><span style="width:${pf}%;background:${fa==m.h?'#ff6a1f':'#7c5cff'}"></span></div></div>`;
- return`<button class="nbm" onclick="nbOuvrir('${m.i}')"><div class="nbhr">${fini?'Fin':nbHeure(m.t)}</div><div class="nbeq">${ligne(m.a,0)}${ligne(m.h,1)}</div>${droite}</button>`}
+ const ct=nbCote(m);return`<button class="nbm" onclick="nbOuvrir('${m.i}')"><div class="nbhr">${fini?'Fin':nbHeure(m.t)}${ct&&!fini&&ct.fav?`<small>${ct.fav} −${String(ct.ligne).replace('.',',')}</small>`:''}</div><div class="nbeq">${ligne(m.a,0)}${ligne(m.h,1)}</div>${droite}</button>`}
 function nbOuvrir(id){nbId=id;nbFiche()}
 function nbT(k,o){o?NO.add(k):NO.delete(k)}
 function nbSet(k,v){NS[k]=v;const y=scrollY;nbFiche(1);scrollTo(0,y)}
@@ -337,7 +341,14 @@ function nbFiche(garder){
  if(ra_!=null&&rh_!=null&&!fini)cmp('Repos',ra_==0?'Back-to-back':ra_+' j',rh_==0?'Back-to-back':rh_+' j',Math.min(ra_,3),Math.min(rh_,3));
  const nt=sL+sR+sE;
  const papier=`<div class="nbpap"><b>${sL==sR?'Match équilibré':'Sur le papier : avantage '+nbN(sL>sR?m.a:m.h)}</b><p>${nbN(m.a)} devant sur ${sL} critère${sL>1?'s':''} · ${sE} à égalité · ${nbN(m.h)} devant sur ${sR}${p!=null&&!fini?`<br>Estimation statistique : ${nbN(m.h)} ${Math.round(p*100)} % · ${nbN(m.a)} ${Math.round((1-p)*100)} %`:''}</p></div>`;
- const comp=`<div class="dk">Comparatif</div><div class="card">${L.join('')}</div>`;
+ const ct=nbCote(m);
+ let ligneSoir='';
+ if(ct&&!fini){const dh=nbDec(ct.mh),da=nbDec(ct.ma);
+  const ip=dh&&da?(1/dh)/((1/dh)+(1/da)):null;
+  ligneSoir=`<div class="dk">Ce soir chez le bookmaker</div><div class="card"><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div class="tile"><b>${ct.fav&&ct.ligne!=null?ct.fav+' −'+String(ct.ligne).replace('.',','):ct.ligne===0?'Pick’em':'–'}</b><span class="mut">Écart</span></div><div class="tile"><b>${ct.total!=null?String(ct.total).replace('.',','):'–'}</b><span class="mut">Total de points</span></div></div>
+   <table class="nbtb" style="margin-top:10px"><tr><th>Victoire sèche</th><th>${m.a}</th><th>${m.h}</th></tr><tr><td>Cote</td><td>${dh&&da?da.toFixed(2).replace('.',','):'–'}</td><td>${dh&&da?dh.toFixed(2).replace('.',','):'–'}</td></tr><tr><td>Probabilité du bookmaker</td><td>${ip!=null?Math.round((1-ip)*100)+' %':'–'}</td><td>${ip!=null?Math.round(ip*100)+' %':'–'}</td></tr>${p!=null?`<tr><td>Estimation Statsco</td><td>${Math.round((1-p)*100)} %</td><td>${Math.round(p*100)} %</td></tr>`:''}</table>
+   <p class="nbn">${ct.src||'Bookmaker'} via ESPN, à vérifier chez ton bookmaker : les cotes bougent. L’estimation Statsco vient des résultats de la saison, sans les blessés.</p></div>`}
+ const comp=ligneSoir+`<div class="dk">Comparatif</div><div class="card">${L.join('')}</div>`;
  const corps=[
   nbAcc('face','Face à face',h2.length?h2.length+' match'+(h2.length>1?'s':''):'aucun',nbFace(m,h2)),
   nbAcc('pal','Chances par palier','statistiques',nbPal(m,gh,ga)),
@@ -345,7 +356,7 @@ function nbFiche(garder){
   nbAcc('cl','Classement',ord(H.crk)+' / '+ord(A.crk),nbClass(m,fin)),
   nbAcc('ec','Face à l’écart et au total','marges',nbEcart(m,gh,ga)),
   nbAcc('fo','La forme',f1(moy(gh.slice(-10).map(g=>g.pf-g.pa)))+' / '+f1(moy(ga.slice(-10).map(g=>g.pf-g.pa))),nbForme(m,gh,ga)),
-  nbAcc('abs','Absents et compo','non disponible',`<p class="mut">Les blessés, les cinq majeurs probables et les bilans « avec / sans » un joueur ne sont pas dans la source gratuite. Ils s’afficheront ici si on branche une source qui les fournit.</p>`),
+  nbAcc('abs','Absents et compo',nbAbsPill(m),nbAbs(m)),
   nbAcc('qt','Mi-temps, quarts et live','quarts',nbQuarts(m,gh,ga)),
   nbAcc('rp','Repos et rythme','repos',nbRepos(m,gh,ga)),
   nbAcc('dy','La dynamique','10 derniers',nbDyn(m,gh,ga))].join('');
@@ -353,24 +364,30 @@ function nbFiche(garder){
  if(!garder)scrollTo(0,0)}
 const nbNom=(a,b)=>`<div class="nbsub">${nbN(a)}</div>`;
 function nbScoreLigne(x,pov){const g=x.h==pov;const w=(g?x.hs>x.as:x.as>x.hs);return`<div class="nbgm"><span class="mut">${nbFr(x.d,{day:'numeric',month:'short'})}</span><span>${nbLogo(x.a,'')}${x.a} @ ${x.h}</span><b>${x.as} – ${x.hs}</b><span class="${w?'w':'l'}">${w?'V':'D'}</span></div>`}
+function nbAbsPill(m){if(!NBP||!NBP.blesses)return'indisponible';const n=[m.a,m.h].reduce((s,t)=>s+((NBP.blesses[t]||[]).filter(x=>/out|doubt|question|day/i.test(x.s)).length),0);return n+' absent'+(n>1?'s':'')}
+function nbAbs(m){
+ if(!NBP||!NBP.blesses)return`<p class="mut">Les blessés ne sont pas encore disponibles : le robot n’a pas créé nba_plus.json (voir l’étape « nba_plus.py » de Run workflow).</p>`;
+ const col=s=>/out/i.test(s)?'#ff5a5f':/doubt/i.test(s)?'#ff9f43':/question|day/i.test(s)?'#f4d03f':'#9a9aa6';
+ const bloc=t=>{const l=(NBP.blesses[t]||[]);return`<div class="nbsub">${nbN(t)}</div>`+(l.length?l.map(x=>`<div class="nbgm" style="grid-template-columns:1fr auto"><span><b>${x.n}</b><br><small class="mut">${x.c||''}</small></span><span style="color:${col(x.s)};font-weight:800">${x.s||'?'}</span></div>`).join(''):'<p class="mut">Aucun absent signalé.</p>')};
+ return`<div class="nbtwo"><div>${bloc(m.a)}</div><div>${bloc(m.h)}</div></div><p class="nbn">Liste des blessés publiée par ESPN (mise à jour quotidienne par le robot, donc à revérifier avant le match). Les cinq majeurs probables et les bilans avec ou sans un joueur ne sont pas disponibles gratuitement.</p>`}
 function nbFace(m,h2){
  if(!h2.length)return`<p class="mut">${nbN(m.a)} et ${nbN(m.h)} ne se sont pas encore affrontés cette saison.</p>`;
  const wh=h2.filter(x=>(x.h==m.h?x.hs>x.as:x.as>x.hs)).length;
  return`<p style="margin-bottom:6px"><b>${nbN(m.h)} ${wh} – ${h2.length-wh} ${nbN(m.a)}</b> cette saison</p>${h2.slice().reverse().map(x=>nbScoreLigne(x,m.h)).join('')}<p class="nbn">Confrontations de la saison en cours (vue du côté ${nbN(m.h)}).</p>`}
 function nbLignes(vals,centre,pas,n){const c=Math.round(centre/pas)*pas;return Array.from({length:n},(_,k)=>c+(k-(n-1)/2)*pas)}
-function nbPalTab(titre,valFn,gs1,gs2,lignes,lib){
+function nbPalTab(titre,valFn,gs1,gs2,lignes,lib,marque){
  const lab=l=>lib(l);const rate=(gs,l)=>{const v=gs.map(valFn).filter(x=>x!=null);return{p:v.length?v.filter(x=>x>l).length/v.length:null,n:v.length,k:v.filter(x=>x>l).length}};
  const c=r=>r.p==null?'–':`<span class="nbcell">${npc(r.p)} <small class="mut">${r.k}/${r.n}</small></span>`;
- return`<table class="nbtb"><tr><th>${titre}</th><th>${gs1.tm}</th><th>${gs2.tm}</th><th>Moyenne</th></tr>${lignes.map(l=>{const a=rate(gs1.gs,l),b=rate(gs2.gs,l);const mo=a.p!=null&&b.p!=null?(a.p+b.p)/2:null;return`<tr><td>${lab(l)}</td><td>${c(a)}</td><td>${c(b)}</td><td><b>${mo==null?'–':npc(mo)}</b></td></tr>`}).join('')}</table>`}
+ return`<table class="nbtb"><tr><th>${titre}</th><th>${gs1.tm}</th><th>${gs2.tm}</th><th>Moyenne</th></tr>${lignes.map(l=>{const a=rate(gs1.gs,l),b=rate(gs2.gs,l);const mo=a.p!=null&&b.p!=null?(a.p+b.p)/2:null;return`<tr${marque!=null&&l==marque?' class="me"':''}><td>${lab(l)}${marque!=null&&l==marque?' <small style="color:#ff6a1f">ligne du soir</small>':''}</td><td>${c(a)}</td><td>${c(b)}</td><td><b>${mo==null?'–':npc(mo)}</b></td></tr>`}).join('')}</table>`}
 function nbPal(m,gh,ga){
  const A={tm:m.a,gs:ga},Hh={tm:m.h,gs:gh};let t='';
  const q=gs=>gs.filter(g=>g.q&&g.q.length>=2);
- if(NS.pal=='tot'){const c=(moy(ga.map(g=>g.pf+g.pa))+moy(gh.map(g=>g.pf+g.pa)))/2;t=nbPalTab('Total du match',g=>g.pf+g.pa,A,Hh,nbLignes(0,c,5,7),l=>'plus de '+l)}
+ if(NS.pal=='tot'){const c=(moy(ga.map(g=>g.pf+g.pa))+moy(gh.map(g=>g.pf+g.pa)))/2;const ctp=nbCote(m),tl=ctp&&ctp.total!=null?ctp.total:null;let L=nbLignes(0,tl!=null?tl:c,5,7);if(tl!=null&&!L.includes(tl))L=[...L,tl].sort((x,y)=>x-y);t=nbPalTab('Total du match',g=>g.pf+g.pa,A,Hh,L,l=>'plus de '+String(l).replace('.',','),tl)}
  else if(NS.pal=='ec'){t=nbPalTab('Écart',g=>g.pf-g.pa,A,Hh,[0,4.5,9.5,14.5,19.5],l=>l?'gagne de '+(l+.5)+' pts ou plus':'gagne le match')}
  else if(NS.pal=='pts'){const c=(moy(ga.map(g=>g.pf))+moy(gh.map(g=>g.pf)))/2;t=nbPalTab('Points de l’équipe',g=>g.pf,A,Hh,nbLignes(0,c,5,7),l=>'plus de '+l)}
  else if(NS.pal=='mt'){const v=g=>g.q&&g.q.length>=2?g.q[0]+g.q[1]+g.qo[0]+g.qo[1]:null;const all=[...ga,...gh].map(v).filter(x=>x!=null);t=all.length?nbPalTab('Total 1re mi-temps',v,A,Hh,nbLignes(0,moy(all),5,7),l=>'plus de '+l):'<p class="mut">Les scores par quart-temps ne sont pas encore disponibles.</p>'}
  else {const v=g=>g.q&&g.q.length>=1?g.q[0]+g.qo[0]:null;const all=[...ga,...gh].map(v).filter(x=>x!=null);t=all.length?nbPalTab('Total 1er quart',v,A,Hh,nbLignes(0,moy(all),2,7),l=>'plus de '+l):'<p class="mut">Les scores par quart-temps ne sont pas encore disponibles.</p>'}
- return nbTabs('pal',[['tot','Total du match'],['ec','Écart'],['pts','Points des équipes'],['mt','1re mi-temps'],['q1','1er quart']])+t+`<p class="nbn">Part des matchs de la saison où chaque équipe a dépassé le seuil. Pas de cotes : ce sont des fréquences réelles, pas les lignes des bookmakers.</p>`}
+ return nbTabs('pal',[['tot','Total du match'],['ec','Écart'],['pts','Points des équipes'],['mt','1re mi-temps'],['q1','1er quart']])+t+`<p class="nbn">Part des matchs de la saison où chaque équipe a dépassé le seuil. Ce sont des fréquences réelles de la saison, pas des cotes.</p>`}
 function nbAtt(m,gh,ga,P){
  const ligne=(tm,gs,dom)=>{const v=(x)=>x.length?[moy(x.map(g=>g.pf)),moy(x.map(g=>g.pa))]:[0,0];const s=v(gs),d=v(gs.filter(g=>g.h==dom)),l=v(gs.slice(-10));return`<tr><td><b>${nbN(tm)}</b></td><td>${f1(s[0])}</td><td>${f1(s[1])}</td><td>${f1(d[0])}</td><td>${f1(d[1])}</td><td>${f1(l[0])}</td><td>${f1(l[1])}</td></tr>`};
  return`<table class="nbtb"><tr><th></th><th>Marq.</th><th>Enc.</th><th>${'Lieu'} M</th><th>Lieu E</th><th>10 M</th><th>10 E</th></tr>${ligne(m.a,ga,false)}${ligne(m.h,gh,true)}</table><p class="nbn">M = points marqués, E = points encaissés, par match. « Lieu » = à l’extérieur pour ${nbN(m.a)}, à domicile pour ${nbN(m.h)}. Rang sur 30 : ${nbN(m.a)} attaque ${ord(P[m.a].rpf)}, défense ${ord(P[m.a].rpa)} · ${nbN(m.h)} attaque ${ord(P[m.h].rpf)}, défense ${ord(P[m.h].rpa)}. Tirs, rebonds, passes et zones de tir ne sont pas dans la source gratuite.</p>`}
@@ -383,7 +400,9 @@ function nbClass(m,fin){
 function nbEcart(m,gh,ga){
  const lignes=[-9.5,-7.5,-5.5,-3.5,-1.5,1.5,3.5,5.5,7.5,9.5];
  const c=(gs,l)=>{const k=gs.filter(g=>g.pf-g.pa+l>0).length;return gs.length?`${k}/${gs.length} · <b>${npc(k/gs.length)}</b>`:'–'};
- return`<p class="mut" style="margin-bottom:8px">Combien de fois chaque équipe aurait couvert un handicap donné cette saison. −5,5 : gagner de 6 pts ou plus. +5,5 : ne pas perdre de plus de 5 pts.</p><table class="nbtb"><tr><th>Handicap de l’équipe</th><th>${m.a}</th><th>${m.h}</th></tr>${lignes.map(l=>`<tr><td>${l>0?'+':'−'}${Math.abs(l).toString().replace('.',',')}</td><td>${c(ga,l)}</td><td>${c(gh,l)}</td></tr>`).join('')}</table><p class="nbn">La ligne d’écart et le total proposés ce soir par les bookmakers ne sont pas disponibles gratuitement.</p>`}
+ const ct=nbCote(m);let soir='';
+ if(ct&&ct.fav&&ct.ligne!=null&&m.s!='final'){const lh=ct.fav==m.h?-ct.ligne:ct.ligne,la=-lh;soir=`<div class="nbsub">Ligne du soir</div><table class="nbtb"><tr><th>Handicap</th><th>Couvert cette saison</th></tr><tr class="me2"><td>${m.a} ${nbSg(la)}</td><td>${c(ga,la)}</td></tr><tr class="me"><td>${m.h} ${nbSg(lh)}</td><td>${c(gh,lh)}</td></tr></table><div class="nbsub">Autres handicaps</div>`}
+ return soir+`<p class="mut" style="margin-bottom:8px">Combien de fois chaque équipe aurait couvert un handicap donné cette saison. −5,5 : gagner de 6 pts ou plus. +5,5 : ne pas perdre de plus de 5 pts.</p><table class="nbtb"><tr><th>Handicap de l’équipe</th><th>${m.a}</th><th>${m.h}</th></tr>${lignes.map(l=>`<tr><td>${l>0?'+':'−'}${Math.abs(l).toString().replace('.',',')}</td><td>${c(ga,l)}</td><td>${c(gh,l)}</td></tr>`).join('')}</table><p class="nbn">${ct&&m.s!='final'?'Ligne du soir : ESPN, à vérifier chez ton bookmaker.':'La ligne du soir n’est pas disponible pour ce match.'}</p>`}
 function nbForme(m,gh,ga){
  const bloc=(tm,gs)=>{let x=gs.slice();if(NS.fof=='d')x=x.filter(g=>g.h);if(NS.fof=='e')x=x.filter(g=>!g.h);x=x.slice(-NS.fo).reverse();
   const w=x.filter(g=>g.w).length;
@@ -463,7 +482,7 @@ function fiche(e){
  <div class="dc">${barre('Plus de 1,5 buts',x=>x.f+x.c>1)}${barre('Plus de 2,5 buts',x=>x.f+x.c>2)}${barre('Plus de 3,5 buts',x=>x.f+x.c>3)}${barre('Les deux équipes marquent',x=>x.f>0&&x.c>0)}
  <div class="leg"><span>${Math.min(10,Math.max(H.length,A.length))} derniers matchs de ${e.lg}. Le trait marque la moitié.</span></div></div>${xgEquipe(e)}</section><section class="pane">${lineup(e)}</section><section class="pane" id="arb">${arbitre(e)}</section>${foot}`;
  tab(0);scrollTo(0,0)}
-let MANQ=[],ARBS=null,PEN=null,JOU=null,FAI=null,ABS=null,ARBM=null,EC=null;
+let BUT=null,MANQ=[],ARBS=null,PEN=null,JOU=null,FAI=null,ABS=null,ARBM=null,EC=null;
  const fx=(v,n=2)=>v==null||isNaN(v)?'n.d.':Number(v).toFixed(n).replace('.',',');
  const nn=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z]/g,'');
  const msg=t=>`<div class="card">${t}</div>`;
@@ -553,15 +572,23 @@ function xgSimple(e){
    const p=d&&d.joueurs.find(x=>nn(x.n)==nn(a.n)||nn(x.n).includes(nn(a.n))||nn(a.n).includes(nn(x.n)));
    let st='n.d.';if(p&&p.j){const mm=p.min/p.j;st=`${Math.round(mm)}' · ${p.j} matchs · ${mm>=70&&p.j>=.6*d.n?'titulaire':mm>=35?'rotation':'remplaçant'}`}
    return `<tr><td>${a.n}</td><td>${a.cause||'?'}${a.depuis?' · '+a.depuis:''}</td><td>${st}</td></tr>`}).join('')}</table>`}
+function butsBB(t){
+  const d=BUT&&BUT.equipes&&BUT.equipes[t];
+  if(!d)return `<p>Pas de données buteurs pour ${nm(t)}.</p>`;
+  const top=(k,m=5)=>d.joueurs.filter(p=>p[k]>0).sort((a,b)=>b[k]-a[k]).slice(0,m);
+  const li=(arr,fmt)=>arr.length?`<table class="jt">${arr.map((p,i)=>`<tr><td>${i+1}. ${p.n}</td><td>${fmt(p)}</td></tr>`).join('')}</table>`:'<p>—</p>';
+  const N=d.d5.n,dec=d.d5.j.slice(0,5);
+  const dc=dec.length?dec.map(p=>{const b=[];if(p.b)b.push(`a marqué ${p.b} but${p.b>1?'s':''}`);if(p.a)b.push(`${p.b?'et ':''}a été passeur ${p.a} fois`);return `<p>• <b>${p.n}</b> ${b.join(' ')} sur les ${N} derniers matchs, décisif dans ${Math.round(100*p.dec/N)} % des matchs (${p.dec}/${N})</p>`}).join(''):`<p>Aucun but sur les ${N} derniers matchs.</p>`;
+  return `<div class="sub">Joueurs décisifs (${N} derniers matchs)</div>${dc}<div class="sub">Meilleurs buteurs (saison, ${d.n} matchs analysés)</div>${li(top('b'),p=>p.b+' but'+(p.b>1?'s':'')+(p.pm?` dont ${p.pm} pen.`:''))}<div class="sub">Meilleurs passeurs</div>${li(top('a'),p=>p.a+' passe'+(p.a>1?'s':''))}`}
  function lineup(e){
   const base=faitsDe(e);
-  if(!['Premier League','La Liga','Bundesliga','Serie A','Ligue 1'].includes(e.lg))return base+msg(`Données joueurs non disponibles pour ${e.lg} : la source (Understat) ne couvre que les 5 grands championnats.`);
-  if(!JOU||!JOU.equipes)return base+msg('Fichier joueurs.json introuvable sur ton site : le robot ne l’a pas créé. Vérifie que joueurs.py et update.yml sont bien dans le dépôt, puis regarde le journal de « Run workflow ».');
-  if(!Object.keys(JOU.equipes).length)return base+msg(`Aucune donnée joueurs récupérée par le robot${JOU.erreurs&&JOU.erreurs.length?' : '+JOU.erreurs.join(' | '):' (aucun match des 5 grands championnats dans la fenêtre)'}.`);
+  const okJ=t=>JOU&&JOU.equipes&&JOU.equipes[t],okB=t=>BUT&&BUT.equipes&&BUT.equipes[t];
+  if(!['Premier League','La Liga','Bundesliga','Serie A','Ligue 1'].includes(e.lg))return base+msg(`Données joueurs non disponibles pour ${e.lg} : les sources ne couvrent que les 5 grands championnats.`);
+  if(!okJ(e.h)&&!okJ(e.a)&&!okB(e.h)&&!okB(e.a))return base+msg('Pas encore de données joueurs pour ce match : Understat est indisponible et les buteurs du robot (BigBallsData) ne contiennent pas encore ces équipes. Lance « Run workflow » une ou deux fois de plus.');
   const bloc=t=>`<div class="fc"><div class="fh">${logo(t)}<b>${nm(t)}</b></div>
-   <div class="sub">Joueurs décisifs (5 derniers matchs)</div>${decisifs(t)}${xg5(t)}${tops(t)}
+   ${okJ(t)?`<div class="sub">Joueurs décisifs (5 derniers matchs)</div>${decisifs(t)}${xg5(t)}${tops(t)}`:butsBB(t)}
    <div class="sub">Absents (blessés, suspendus)</div>${absents(t)}</div>`;
-  return base+bloc(e.h)+bloc(e.a)+`<p class="note">Source : Understat (buts, passes décisives, xG, xA, tirs). *Penalties marqués : exacts ; tirés : estimation d’après l’xG (0,76 par penalty). Absents : liste tenue à la main dans absents.json (aucune source automatique autorisée), minutes issues d’Understat.</p>`}
+  return base+bloc(e.h)+bloc(e.a)+`<p class="note">Source : Understat (buts, passes décisives, xG, xA, tirs) ; à défaut, BigBallsData (buts et passes décisives seulement, sans xG). *Penalties marqués : exacts ; tirés : estimation d’après l’xG (0,76 par penalty). Absents : liste tenue à la main dans absents.json (aucune source automatique autorisée), minutes issues d’Understat.</p>`}
  let ARBSEL={};
 function arbitre(e){
   const L=FAI&&FAI.arbitres&&FAI.arbitres[e.lg];
@@ -617,6 +644,7 @@ function show(k){const e=cur[k];if(!e.conf&&!e.s)return simple(e);return fiche(e
  tab(0);scrollTo(0,0)}
 fetch('joueurs.json?'+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{JOU=j}).catch(()=>{MANQ.push('joueurs.json')});
 fetch('arbitres_stats.json?'+Date.now()).then(r=>r.ok?r.json():null).then(j=>{ARBS=j}).catch(()=>{});
+fetch('buteurs.json?'+Date.now()).then(r=>r.ok?r.json():null).then(j=>{BUT=j}).catch(()=>{});
 fetch('penalties.json?'+Date.now()).then(r=>r.ok?r.json():null).then(j=>{PEN=j}).catch(()=>{});
 fetch('faits.json?'+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{FAI=j}).catch(()=>{MANQ.push('faits.json')});
 fetch('absents.json?'+Date.now()).then(r=>r.json()).then(j=>{ABS=j}).catch(()=>{});
