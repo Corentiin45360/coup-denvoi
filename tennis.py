@@ -33,6 +33,10 @@ def norm(s):
     return re.sub(r"[^a-z0-9]", "", s)
 
 
+def tkn(n):
+    return "".join(sorted(norm(t) for t in re.split(r"[\s\-]+", n or "") if t))
+
+
 def fl(x):
     try:
         return float(x)
@@ -407,6 +411,9 @@ def espn(tour, jour):
             slug = ((gr.get("grouping") or {}).get("slug") or "").lower()
             if "singles" not in slug:
                 continue
+            circuit = "wta" if slug.startswith("women") else "atp" if slug.startswith("men") else None
+            if circuit != tour:
+                continue
             for c in gr.get("competitions", []) or []:
                 cps = sorted(c.get("competitors", []) or [], key=lambda x: x.get("order", 0))
                 if len(cps) != 2:
@@ -464,12 +471,13 @@ def main():
         cut52 = (MAINT.date() - dt.timedelta(days=364)).strftime("%Y%m%d")
         cut3y = (MAINT.date() - dt.timedelta(days=3 * 365)).strftime("%Y%m%d")
         D = distribs(P, cut52)
-        idx, derniers = {}, {}
+        idx, derniers, idx2 = {}, {}, {}
         for pid, R in P.items():
             if R[-1]["d"] >= (MAINT.date() - dt.timedelta(days=900)).strftime("%Y%m%d"):
                 for k in (norm(names[pid]),):
                     if k not in idx or R[-1]["d"] >= derniers.get(k, ""):
                         idx[k], derniers[k] = pid, R[-1]["d"]
+                idx2.setdefault(tkn(names[pid]), []).append(pid)
         init = defaultdict(list)
         for pid, R in P.items():
             if R[-1]["d"] >= (MAINT.date() - dt.timedelta(days=900)).strftime("%Y%m%d"):
@@ -484,7 +492,7 @@ def main():
             for r in R:
                 if r["d"] >= cut52 and r["st"] and r["ost"]:
                     aces_conc.append(r["ost"]["ace"] / (r["bo"] / 3.0))
-        tours[tour] = dict(ms=ms, E=E, ES=ES, CS=CS, P=P, info=info, H=H, names=names, D=D, idx=idx, init=init, T=T,
+        tours[tour] = dict(idx2=idx2, ms=ms, E=E, ES=ES, CS=CS, P=P, info=info, H=H, names=names, D=D, idx=idx, init=init, T=T,
                            cut52=cut52, cut3y=cut3y, ace_moy=sum(aces_conc) / len(aces_conc) if aces_conc else None,
                            dern=ms[-1]["ts"])
         diag.append(f"{tour} : {len(ms)} matchs chargés, {len(P)} joueurs, dernier tournoi débuté le {ms[-1]['ts']}")
@@ -516,6 +524,8 @@ def main():
                 pids = []
                 for nm in c["noms"]:
                     pid = Z["idx"].get(norm(nm))
+                    if pid is None and len(Z["idx2"].get(tkn(nm), [])) == 1:
+                        pid = Z["idx2"][tkn(nm)][0]
                     if pid is None:
                         parts = nm.split()
                         cand = Z["init"].get(norm(parts[-1]) + norm(parts[0])[:1], []) if len(parts) >= 2 else []
