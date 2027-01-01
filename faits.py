@@ -107,6 +107,48 @@ def arbitres(matchs):
                         "f": round(a["f"] / a["mf"], 1) if a["mf"] else None})
     return sorted(out, key=lambda x: -x["m"])
 
+def coef_xg(matchs):
+    """Calibre un modèle simple : buts ≈ a × tirs cadrés + b × autres tirs (moindres carrés, 3 saisons du championnat)."""
+    s11 = s12 = s22 = s1y = s2y = 0.0
+    for d, s, r, fh, fa in matchs:
+        for pref, g in (("H", fh), ("A", fa)):
+            tirs, cad = num(r, pref + "S"), num(r, pref + "ST")
+            if tirs is None or cad is None or cad > tirs:
+                continue
+            x1, x2 = cad, tirs - cad
+            s11 += x1 * x1; s12 += x1 * x2; s22 += x2 * x2; s1y += x1 * g; s2y += x2 * g
+    det = s11 * s22 - s12 * s12
+    if det <= 0:
+        return None
+    a, b = (s1y * s22 - s2y * s12) / det, (s2y * s11 - s1y * s12) / det
+    return (min(max(a, 0.15), 0.6), min(max(b, 0.0), 0.1))
+
+def xg_equipe(matchs, eq, coef):
+    """xG ESTIMÉ (pas le xG d'un fournisseur) : saison en cours, moyenne du championnat et 5 derniers matchs."""
+    if not coef:
+        return None
+    a, b = coef
+    lignes = []
+    for d, s, r, fh, fa in matchs:
+        if s != 0 or eq not in (r["HomeTeam"], r["AwayTeam"]):
+            continue
+        p, o = ("H", "A") if r["HomeTeam"] == eq else ("A", "H")
+        v = []
+        for k in (p, o):
+            tirs, cad = num(r, k + "S"), num(r, k + "ST")
+            if tirs is None or cad is None or cad > tirs:
+                v = None
+                break
+            v.append(a * cad + b * (tirs - cad))
+        if v:
+            lignes.append(v)
+    if not lignes:
+        return None
+    moy = lambda L, i: round(sum(x[i] for x in L) / len(L), 2)
+    L5 = lignes[-5:]
+    return {"xg": moy(lignes, 0), "xga": moy(lignes, 1), "n": len(lignes),
+            "xg5": moy(L5, 0), "xga5": moy(L5, 1), "n5": len(L5)}
+
 if __name__ == "__main__":
     now = datetime.now(ZoneInfo("Europe/Paris"))
     data = json.load(open("data.json", encoding="utf-8"))
@@ -122,11 +164,13 @@ if __name__ == "__main__":
         if not m:
             erreurs.append(f"{lg} : aucun résultat lu")
             continue
+        coef = coef_xg(m)
         for h, a in duels:
             for t in (h, a):
                 if t not in equipes:
                     f = faits_equipe(m, t)
                     if f:
+                        f["xg"] = xg_equipe(m, t, coef)
                         equipes[t] = f
             c = confrontations(m, h, a)
             if c:
