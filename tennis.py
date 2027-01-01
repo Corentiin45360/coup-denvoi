@@ -428,6 +428,53 @@ def fiche(pid, P, info, E, ES, CS, surf, cut52, cut3y, tkey, D, moy_ace):
     }
 
 
+# ------------------------------------------------------------------ styles de jeu
+def cls_style(a, h, r):
+    """a, h, r : rang centile (0-100) en aces, en jeux de service tenus, en retour."""
+    if h >= 70 and r >= 70:
+        return "Complet"
+    if a >= 80 and r < 55:
+        return "Gros serveur"
+    if a >= 65 and r >= 55:
+        return "Serveur-attaquant"
+    if r >= 65 and a < 50:
+        return "Relanceur"
+    if a < 40 and h < 50:
+        return "Défenseur"
+    return "Attaquant de fond"
+
+
+def styles(P, cut):
+    """Style de chaque joueur, déduit de ses statistiques de service/retour (deux ans) comparées au reste du circuit."""
+    V = {}
+    for pid, R in P.items():
+        rs = [r for r in R if r["d"] >= cut and r["st"] and r["ost"]]
+        if len(rs) < 12:
+            continue
+        a = agg(rs)
+        if any(a.get(k) is None for k in ("ace", "hold", "rgw", "rpw")):
+            continue
+        V[pid] = (a["ace"], a["hold"], (a["rgw"] + a["rpw"]) / 2.0)
+    if len(V) < 30:
+        return {}
+    cols = [sorted(v[i] for v in V.values()) for i in range(3)]
+
+    def cen(i, x):
+        return round(100.0 * bisect.bisect_left(cols[i], x) / len(cols[i]))
+    out = {}
+    for pid, v in V.items():
+        a, h, r = cen(0, v[0]), cen(1, v[1]), cen(2, v[2])
+        out[pid] = {"s": cls_style(a, h, r), "a": a, "h": h, "r": r}
+    return out
+
+
+def perf_style(pid, sty, P, ST, surf, cut3y):
+    rs = [r for r in P[pid] if r["d"] >= cut3y and ST.get(r["oid"], {}).get("s") == sty]
+    sf = [r for r in rs if r["surf"] == surf]
+    return {"g": wl(rs), "s": wl(sf),
+            "l": [[r["d"], r["opp"], 1 if r["w"] else 0, r["sc"], r["surf"]] for r in rs[::-1][:10]]}
+
+
 # ------------------------------------------------------------------ ESPN
 VUS, VUS2, ODDS_EX, EXPOST = set(), set(), [], []
 
@@ -941,7 +988,12 @@ def main():
             for r in R:
                 if r["d"] >= cut52 and r["st"] and r["ost"] and not r["x"]:
                     aces_conc.append(r["ost"]["ace"] / (r["bo"] / 3.0))
-        tours[tour] = dict(idx2=idx2, ms=ms, E=E, ES=ES, CS=CS, P=P, info=info, H=H, names=names, D=D, idx=idx, init=init, T=T,
+        ST = styles(P, (MAINT.date() - dt.timedelta(days=3 * 365)).strftime("%Y%m%d"))
+        cnt = defaultdict(int)
+        for v in ST.values():
+            cnt[v["s"]] += 1
+        diag.append(f"{tour} : styles de jeu : {len(ST)} joueurs classés (" + ", ".join(f"{k} {v}" for k, v in sorted(cnt.items(), key=lambda x: -x[1])) + ")")
+        tours[tour] = dict(ST=ST, idx2=idx2, ms=ms, E=E, ES=ES, CS=CS, P=P, info=info, H=H, names=names, D=D, idx=idx, init=init, T=T,
                            cut52=cut52, cut3y=cut3y, ace_moy=sum(aces_conc) / len(aces_conc) if aces_conc else None,
                            dern=ms[-1]["ts"])
         diag.append(f"{tour} : {len(ms)} matchs chargés, {len(P)} joueurs, dernier tournoi débuté le {ms[-1]['ts']}")
@@ -1006,6 +1058,11 @@ def main():
                     hh = Z["H"].get(tuple(sorted((a, b))), [])
                     m["h2h"] = [[x["ts"], x["tn"], x["surf"], x["rd"], 1 if x["wid"] == a else 0,
                                  x["sc"] if x["wid"] == a else flip(x["sc"]), x["lv"]] for x in hh[::-1]]
+                    sa, sb = Z["ST"].get(a), Z["ST"].get(b)
+                    if sa and sb:
+                        m["sty"] = [sa, sb]
+                        m["vs"] = [perf_style(a, sb["s"], Z["P"], Z["ST"], surf, Z["cut3y"]),
+                                   perf_style(b, sa["s"], Z["P"], Z["ST"], surf, Z["cut3y"])]
                     am = Z["ace_moy"]
                     mm = []
                     for x, y in ((fa, fb), (fb, fa)):
