@@ -396,9 +396,9 @@ function njJoueursJour(jm){
  for(const m of jm){for(const tm of[m.a,m.h]){
   const hors=new Set((blesses[tm]||[]).filter(b=>/out/i.test(b.s)).map(b=>b.n));
   for(const[id,j]of Object.entries(NJ.joueurs)){
-   if(j.t!=tm||hors.has(j.n))continue;const gs=njGames(j);if(gs.length<5)continue;
+   if(j.t!=tm||hors.has(j.n))continue;const gs=njGames(j);if(gs.length<3)continue;
    const der=gs[gs.length-1][0];if(nbDiff(nbJour,der)>30)continue;
-   if(moy(gs.slice(-10).map(g=>g[3]))<16)continue;
+   if(moy(gs.slice(-10).map(g=>g[3]))<10)continue;
    out.push([id,m])}}}
  return out}
 function njListe(jm){
@@ -411,7 +411,7 @@ function njListe(jm){
  const tri={moy:x=>x.avg,l10:x=>x.l10,min:x=>x.min10,ligne:x=>x.ligne};
  L.sort((a,b)=>tri[NS.njt](b)-tri[NS.njt](a));
  const nbm=new Set(jm.map(m=>m.i)).size;
- const cartes=L.slice(0,120).map(x=>{const m=x.m,dom=m.h==x.j.t;
+ const cartes=L.slice(0,250).map(x=>{const m=x.m,dom=m.h==x.j.t;
   return`<button class="njc" onclick="njOuvrir('${x.id}','${m.i}')"><div class="njh"><span class="njav">${njIni(x.j.n)}</span><div class="njn"><b>${njE(x.j.n)}</b><small>${nbLogo(m.a)}${m.a} @ ${m.h}${m.s=='final'?' · Terminé':' '+nbHeure(m.t)}</small></div><div class="njl"><small>Ligne ${f1(x.ligne).replace('.0','')}</small><b>${f1(x.avg)}</b><small>Moy.</small></div></div><div class="njpl">${njPill('5 der.',x.p5)}${njPill('10 der.',x.p10)}${njPill('20 der.',x.p20)}${njPill('H2H',x.ph)}${njPill('Saison',x.ps)}${njPillD(x)}</div></button>`}).join('');
  return`<div class="nbtabs njst">${chips}</div>${autres}<div class="njf"><select onchange="njSet('njf',this.value)">${opts}</select><input type="search" placeholder="Rechercher" value="${njE(NS.njq)}" oninput="NS.njq=this.value;njRe()"></div><div class="njt"><span class="dk" style="margin:0">${L.length} joueur${L.length>1?'s':''}</span><label>Trier par <select onchange="njSet('njt',this.value)"><option value="moy" ${NS.njt=='moy'?'selected':''}>Moyenne</option><option value="l10" ${NS.njt=='l10'?'selected':''}>10 derniers</option><option value="min" ${NS.njt=='min'?'selected':''}>Minutes</option><option value="ligne" ${NS.njt=='ligne'?'selected':''}>Ligne</option></select></label></div><div id="njl">${cartes||'<div class="card"><p class="mut">Aucun joueur pour ce filtre.</p></div>'}</div><p class="nbn">Lignes estimées par Statsco à partir des moyennes (aucune ligne de bookmaker gratuite). Pastilles : part des matchs au-dessus de la ligne ; « Déf. » = rang de la défense adverse contre son poste (1er = celle qui concède le plus). Pas un conseil de pari. 18+.</p>`}
 function njSet(k,v){NS[k]=v;if(k=='njs'&&!NJAUT.includes(v))NS.njo=0;nba(1)}
