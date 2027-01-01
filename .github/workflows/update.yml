@@ -31,6 +31,8 @@ jobs:
         continue-on-error: true
       - run: python tennis.py
         continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Enregistrer les données
         run: |
           git config user.name "robot"
@@ -43,5 +45,6 @@ jobs:
           git add nba_plus.json 2>/dev/null || true
           git add buteurs.json 2>/dev/null || true
           git add tennis.json 2>/dev/null || true
+          git add tennis_chemins.json 2>/dev/null || true
           git diff --cached --quiet || git commit -m "Mise à jour des données"
           git push
