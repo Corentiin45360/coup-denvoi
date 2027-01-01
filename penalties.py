@@ -44,11 +44,21 @@ class BigBalls:
     def __init__(self, cle):
         self.cle, self.n = cle, 0
     def get(self, chemin, params):
-        self.n += 1
-        req = urllib.request.Request(BB + chemin + "?" + urllib.parse.urlencode(params), headers={
-            "Authorization": "Bearer " + self.cle, "Accept": "application/json", "User-Agent": "coup-denvoi-robot"})
-        with urllib.request.urlopen(req, timeout=30) as r:
-            x = json.loads(r.read().decode("utf-8"))
+        url = BB + chemin + "?" + urllib.parse.urlencode(params)
+        for essai in range(3):
+            self.n += 1
+            time.sleep(0.8)  # limite du plan gratuit : 100 requêtes par minute
+            req = urllib.request.Request(url, headers={
+                "Authorization": "Bearer " + self.cle, "Accept": "application/json", "User-Agent": "coup-denvoi-robot"})
+            try:
+                with urllib.request.urlopen(req, timeout=30) as r:
+                    x = json.loads(r.read().decode("utf-8"))
+                break
+            except urllib.error.HTTPError as err:
+                if err.code == 429 and essai < 2:
+                    time.sleep(65)  # trop de requêtes : on attend une minute puis on réessaie
+                    continue
+                raise
         if isinstance(x, dict):
             for k in ("data", "matches", "events", "results", "items"):
                 if isinstance(x.get(k), list):
