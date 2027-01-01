@@ -120,12 +120,14 @@ def lire_boite(box, g):
     return out
 
 
-def defense(joueurs):
+def defense(joueurs, debut_s="0000"):
     """Ce que chaque équipe concède, par match et par poste (G/F/C) : moyenne des totaux de l'adversaire + rythme."""
     par_match = {}  # (id match, équipe qui défend) -> {'G': [6 stats], 'F':…, 'C':…, 'tot': pts}
     for j in joueurs.values():
         gr = groupe(j["p"])
         for g in j["g"]:
+            if g[0] < debut_s:
+                continue
             cle = (g[13], g[1], g[0])
             x = par_match.setdefault(cle, {"G": [0] * 6, "F": [0] * 6, "C": [0] * 6, "pts": 0, "min": 0})
             for k, idx in enumerate((4, 5, 6, 7, 8, 9)):
@@ -206,11 +208,10 @@ def ajouter(joueurs, lignes):
         j["g"].append(ligne)
 
 
-def collecte_espn(base, joueurs, faits, saison, et, erreurs, diag):
-    premier = not faits
-    jour = date(saison, 10, 15) if premier else et - timedelta(days=5)
+def collecte_espn(base, joueurs, faits, debut, fin, erreurs):
+    jour = debut
     req = nouveaux = 0
-    while jour <= et:
+    while jour <= fin:
         try:
             data = lire(base + "scoreboard?dates=" + jour.strftime("%Y%m%d"), essais=2, delai=30)
             req += 1
@@ -311,13 +312,23 @@ def principal():
     erreurs, diag = [], []
     requetes = nouveaux = 0
     source = ""
+    prec = bool(anc.get("prec"))
     # 1) ESPN (deux adresses), 2) NBA.com : on prend la première qui répond, sans aucun en-tête de navigateur
     for base in ESPN:
         try:
             lire(base + "scoreboard?dates=" + et.strftime("%Y%m%d"), essais=1, delai=20)
             source = "ESPN"
             diag.append("ESPN répond : " + base.split("/apis")[0])
-            requetes, nouveaux = collecte_espn(base, joueurs, faits, saison, et, erreurs, diag)
+            debut = date(saison, 10, 15) if not any(f.startswith("e") and f for f in faits) else et - timedelta(days=5)
+            requetes, nouveaux = collecte_espn(base, joueurs, faits, debut, et, erreurs)
+            # saison précédente (une seule fois) : sert à compléter les 10 derniers matchs des joueurs qui ont peu joué
+            if not anc.get("prec"):
+                r2, n2 = collecte_espn(base, joueurs, faits, date(saison - 1, 10, 15), date(saison, 7, 15), erreurs)
+                requetes += r2
+                prec = n2 > 200
+                diag.append(f"saison précédente : {n2} matchs lus")
+            else:
+                prec = True
             break
         except Exception as err:
             diag.append(f"ESPN {base.split('/apis')[0].replace('https://', '')} : {err}")
@@ -328,7 +339,11 @@ def principal():
     for j in joueurs.values():
         j["g"].sort(key=lambda g: (g[0], g[13]))
     joueurs = {k: v for k, v in joueurs.items() if v["g"]}
-    df = defense(joueurs)
+    debut_s = f"{saison}-08-01"
+    for j in joueurs.values():  # de la saison précédente, on ne garde que les 12 derniers matchs de chaque joueur
+        vieux = [g for g in j["g"] if g[0] < debut_s][-12:]
+        j["g"] = vieux + [g for g in j["g"] if g[0] >= debut_s]
+    df = defense(joueurs, debut_s)
     diag.append(f"source {source} : {requetes} requêtes, {nouveaux} matchs ajoutés, {len(faits)} matchs en mémoire, {len(joueurs)} joueurs")
     for e in erreurs[:10]:
         print("ERREUR", e)
@@ -336,7 +351,7 @@ def principal():
         print(d)
     with open("nba_joueurs.json", "w", encoding="utf-8") as f:
         json.dump({"maj": now.isoformat(timespec="minutes"), "saison": saison, "source": source, "erreurs": erreurs[:10],
-                   "diag": diag, "faits": sorted(faits), "def": df, "joueurs": joueurs},
+                   "prec": prec, "diag": diag, "faits": sorted(faits), "def": df, "joueurs": joueurs},
                   f, ensure_ascii=False, separators=(",", ":"))
 
 
