@@ -664,7 +664,7 @@ def main():
                            dern=ms[-1]["ts"])
         diag.append(f"{tour} : {len(ms)} matchs chargés, {len(P)} joueurs, dernier tournoi débuté le {ms[-1]['ts']}")
 
-    jours = [MAINT.date() + dt.timedelta(days=k) for k in (-1, 0, 1, 2)]
+    jours = [MAINT.date() + dt.timedelta(days=k) for k in range(-1, 7)]
     matchs, joueurs, cache_met = [], {}, {}
     for tour, Z in tours.items():
         vus = set()
