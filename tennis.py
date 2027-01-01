@@ -885,10 +885,6 @@ def main():
                 matchs.append(m)
         diag.append(f"ESPN {tour} : {len([x for x in matchs if x['tour'] == tour])} matchs de simple")
 
-    try:
-        sonde_uc()
-    except Exception as e:
-        diag.append(f"sonde UC : {e}")
     diag.append("ESPN cotes (exemple) : " + (ODDS_EX[0] if ODDS_EX else "aucune cote dans les données ESPN"))
     diag.append(f"ESPN : {len(VUS)} événements différents vus")
     diag.append("ESPN coupes/équipes vues : " + (" | ".join(sorted(VUS2)[:12]) or "aucune"))
