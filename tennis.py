@@ -390,6 +390,9 @@ def fiche(pid, P, info, E, ES, CS, surf, cut52, cut3y, tkey, D, moy_ace):
 
 
 # ------------------------------------------------------------------ ESPN
+VUS = set()
+
+
 def espn(tour, jour):
     d = f"{jour:%Y%m%d}"
     urls = [f"https://site.api.espn.com/apis/site/v2/sports/tennis/{tour}/scoreboard?dates={d}",
@@ -407,12 +410,18 @@ def espn(tour, jour):
     out = []
     for ev in j.get("events", []):
         tn = ev.get("name") or ev.get("shortName") or ""
-        for gr in ev.get("groupings", []) or []:
+        grs = ev.get("groupings") or []
+        if not grs and ev.get("competitions"):
+            grs = [{"grouping": {"slug": ""}, "competitions": ev.get("competitions")}]
+        VUS.add(f"{tn} [{','.join(sorted({((g.get('grouping') or {}).get('slug') or '-') for g in grs}))}]")
+        for gr in grs:
             slug = ((gr.get("grouping") or {}).get("slug") or "").lower()
-            if "singles" not in slug:
+            if "doubles" in slug:
                 continue
             circuit = "wta" if slug.startswith("women") else "atp" if slug.startswith("men") else None
-            if circuit != tour:
+            if circuit is not None and circuit != tour:
+                continue
+            if circuit is None and "singles" not in slug and slug not in ("", "mixed") and "mixed" not in slug:
                 continue
             for c in gr.get("competitions", []) or []:
                 cps = sorted(c.get("competitors", []) or [], key=lambda x: x.get("order", 0))
@@ -434,7 +443,7 @@ def espn(tour, jour):
                     id=str(c.get("id") or ""), tn=tn, t=c.get("date") or c.get("startDate") or "",
                     rd=((c.get("round") or {}).get("displayName") or ""), etat=st.get("state") or "pre",
                     noms=noms, score=score, gagnant=(0 if win[0] else 1 if win[1] else None),
-                    court=((c.get("venue") or {}).get("court") or "")))
+                    court=((c.get("venue") or {}).get("court") or ""), amb=circuit is None))
     return out
 
 
@@ -531,6 +540,8 @@ def main():
                         cand = Z["init"].get(norm(parts[-1]) + norm(parts[0])[:1], []) if len(parts) >= 2 else []
                         pid = cand[0] if len(cand) == 1 else None
                     pids.append(pid)
+                if c.get("amb") and not all(pids):
+                    continue
                 bo = 5 if (tour == "atp" and lv == "G") else 3
                 m = dict(i=f"{tour}-{c['id'] or len(matchs)}", tour=tour, tn=c["tn"], lv=lv, surf=surf, t=c["t"], rd=c["rd"],
                          s=c["etat"], sc=c["score"], g=c["gagnant"], nm=c["noms"],
@@ -571,6 +582,7 @@ def main():
                 matchs.append(m)
         diag.append(f"ESPN {tour} : {len([x for x in matchs if x['tour'] == tour])} matchs de simple")
 
+    diag.append("ESPN événements vus : " + " | ".join(sorted(VUS)[:10]))
     inconnus = sorted({n for m in matchs for n, p in zip(m["nm"], m["p"]) if p is None})
     if inconnus:
         diag.append("joueurs non reconnus : " + ", ".join(inconnus[:12]) + ("…" if len(inconnus) > 12 else ""))
