@@ -241,7 +241,7 @@ def par_joueur(ms):
             P[pid].append(dict(
                 d=m["ts"], tn=m["tn"], lv=m["lv"], surf=m["surf"], rd=m["rd"], bo=m["bo"], w=gag,
                 opp=on, oid=opp, ork=m["lrk"] if gag else m["wrk"], rk=m["wrk"] if gag else m["lrk"],
-                oh=(m["lh"] if gag else m["wh"]) or "", x=m.get("x", 0),
+                oh=(m["lh"] if gag else m["wh"]) or "", x=m.get("x", 0), ec=m.get("ec", 0),
                 sc=m["sc"] if gag else flip(m["sc"]), sets=sets_of(m["sc"], gag), ret=m["ret"],
                 st=m["wst"] if gag else m["lst"], ost=m["lst"] if gag else m["wst"]))
             info[pid] = dict(
@@ -408,7 +408,12 @@ def fiche(pid, P, info, E, ES, CS, surf, cut52, cut3y, tkey, D, moy_ace):
             vh[r["oh"]][0 if r["w"] else 1] += 1
         if r["rk"] and r["ork"] and r["rk"] != r["ork"]:
             (fo if r["rk"] < r["ork"] else ou)[0 if r["w"] else 1] += 1
+    rkd = {}
+    for r in R:
+        if r["d"] >= cut52 and r["rk"] and not r["ec"]:
+            rkd[r["d"]] = int(r["rk"])
     return {
+        "rks": [[d, v] for d, v in sorted(rkd.items())],
         "vh": vh, "fo": fo, "ou": ou,
         "n": I["n"], "ioc": I["ioc"], "rk": I["rk"], "h": I["h"], "ht": I["ht"], "ag": I["ag"],
         "ea": round(E[pid]), "es": round(ES[(pid, surf)]), "ns": CS[(pid, surf)], "idx": idx,
@@ -934,7 +939,7 @@ def completer(tour, ms):
             bo=5 if (tour == "atp" and lv == "G") else 3, sc=sc, ret=False, wid=w, lid=l, wn=wn, ln=ln_,
             wrk=iw.get("rk"), lrk=il.get("rk"), wioc=iw.get("ioc", ""), lioc=il.get("ioc", ""),
             wh=iw.get("h", ""), lh=il.get("h", ""), wht=iw.get("ht"), lht=il.get("ht"),
-            wag=iw.get("ag"), lag=il.get("ag"), wst=None, lst=None))
+            wag=iw.get("ag"), lag=il.get("ag"), wst=None, lst=None, ec=1))
     if ajoutes:
         ms = sorted(ms + ajoutes, key=lambda m: (m["ts"], m["ro"], m["mn"]))
         diag.append(f"{tour} : +{len(ajoutes)} matchs récents depuis ESPN (du {ajoutes[0]['ts']} au {ajoutes[-1]['ts']}), sans stats de service")
