@@ -160,6 +160,8 @@ footer{padding:12px 0}
 .nbl2 img,.nbl2 .nblg{width:26px;height:26px;flex:none;font-size:8px}
 .nbl2 b{font:800 14px Figtree;white-space:nowrap}.nbl2 small{color:#9a9aa6;font-size:11.5px;white-space:nowrap}
 .nbl2 .nbd5{margin-left:auto;white-space:nowrap}.nbl2 .nbd5 i{width:10px;height:10px;font-size:0;line-height:10px;margin:0 1px 0 0;border-radius:3px}
+.nbm.tn{grid-template-columns:42px minmax(0,1fr) 66px;gap:6px}.nbm.tn .nbeq{min-width:0}.nbm.tn .nbl2{gap:5px}.nbm.tn .nbl2 b{font-size:12.5px;min-width:0;overflow:hidden;text-overflow:ellipsis}.nbm.tn .nbl2 small{font-size:10.5px;flex:none}.nbm.tn .nbd5{flex:none}.nbm.tn .nbd5 i{width:8px;height:8px;line-height:8px}.nbm.tn .tnfl{flex:none}
+.nbm.tn .nbpr{width:66px}.nbm.tn .nbpr b{font-size:14px}.nbm.tn .nbpr small{display:block;font-size:9.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nbl2 em{font:800 16px Figtree;font-style:normal;color:#9a9aa6;min-width:26px;text-align:right}.nbl2 em.g{color:#3ddc84}
 .nbpr{text-align:center}.nbpr b{font:800 15px Figtree;display:block;line-height:1}.nbpr small{color:#9a9aa6;font-size:10.5px}
 .nbpr div{height:5px;background:#26262e;border-radius:5px;overflow:hidden;margin-top:3px}.nbpr span{display:block;height:100%}
@@ -497,7 +499,7 @@ function tnCarte(m){
   return`<div class="nbl2"><span class="tnfl">${j?tnFl(ioc):''}</span><b>${m.nm[i]}</b><small>${j?tnRk(j.rk):''}</small>${fini||enc?'':`<span class="nbd5">${tnDots(j,5)}</span>`}${fini||enc?`<em class="${fini&&m.g==i?'g':''}">${sc}</em>`:''}</div>`};
  const fa=p==null?null:p>=.5?0:1,pf=p==null?0:Math.round((p>=.5?p:1-p)*100);
  const droite=fini?'<span class="nbfin">Terminé</span>':enc?'<span class="nbfin" style="color:#3ddc84">En direct</span>':p==null?'<span class="nbfin">–</span>':`<div class="nbpr"><b>${pf} %</b><small>${tnNm(m.nm[fa])}</small><div><span style="width:${pf}%;background:${fa==0?'#ff6a1f':'#7c5cff'}"></span></div></div>`;
- return`<button class="nbm" onclick="tnOuvrir('${m.i}')"><div class="nbhr">${nbHeure(m.t)}<small>${tnRdS(m.rd)}</small></div><div class="nbeq">${ligne(0)}${ligne(1)}</div>${droite}</button>`}
+ return`<button class="nbm tn" onclick="tnOuvrir('${m.i}')"><div class="nbhr">${nbHeure(m.t)}<small>${tnRdS(m.rd)}</small></div><div class="nbeq">${ligne(0)}${ligne(1)}</div>${droite}</button>`}
 function tnOuvrir(id){tnId=id;TS.tab='cles';TS.ln=null;TS.hl=null;TS.al=null;TS.ap=0;tnFiche()}
 function tnSet(k,v){TS[k]=v;const y=scrollY;tnFiche(1);scrollTo(0,y)}
 const tnTabs=(k,opts)=>`<div class="nbtabs">${opts.map(([v,t])=>`<button aria-selected="${TS[k]==v}" onclick="tnSet('${k}',${typeof v=='number'?v:`'${v}'`})">${t}</button>`).join('')}</div>`;

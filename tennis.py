@@ -737,6 +737,18 @@ def main():
                         v = max(mean, (x["acv"] or 0) * (mean / x["acr"]) ** 2 if x["acr"] else mean)
                         mm.append([round(mean, 2), round(v, 2)])
                     m["ac"] = mm
+                elif any(pids):
+                    ks = []
+                    for pid in pids:
+                        if pid is None:
+                            ks.append(None)
+                            continue
+                        key = tour + ":" + pid[len(tour):] + "|" + surf + "|" + tkey
+                        if key not in joueurs:
+                            joueurs[key] = fiche(pid, Z["P"], Z["info"], Z["E"], Z["ES"], Z["CS"], surf, Z["cut52"],
+                                                 Z["cut3y"], tkey, Z["D"], Z["ace_moy"])
+                        ks.append(key)
+                    m["k"] = ks
                 matchs.append(m)
         diag.append(f"ESPN {tour} : {len([x for x in matchs if x['tour'] == tour])} matchs de simple")
 
