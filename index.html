@@ -579,13 +579,12 @@ function tnRkTap(e){
  const a=near(R.a),b=near(R.b);
  document.getElementById('tnrkv').innerHTML=[a&&`<span style="color:#3ddc84">●</span> ${R.n[0]} : <b>${a[2][1]}e</b> (${fd(a[2][0])})`,b&&`<span style="color:#ff5a5f">●</span> ${R.n[1]} : <b>${b[2][1]}e</b> (${fd(b[2][0])})`].filter(Boolean).join('<br>')}
 function tnForme(m,A,B,n){
- if(TS.fm=='c')return tnTabs('fm',[['f','Forme'],['c','Classement']])+tnHdr('Classement · 52 dernières semaines')+tnRkChart(A,B,n);
  const ln=(j,c)=>`<div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px"><b>${tnNm(j.n)}</b><span class="nbp" style="color:${c}">⚡ ${j.idx==null?'–':Math.round(j.idx)+' %'}</span></div><div class="nbd5" style="margin-top:4px">${j.l20.slice(0,10).map(r=>`<i class="${r[3]?'V':'D'}" style="width:24px;height:24px;line-height:24px;font-size:11px;margin-right:4px">${r[3]?'V':'D'}</i>`).join('')}</div>`;
  const rows=[['10 derniers matchs','10'],['20 derniers matchs','20'],['52 dernières semaines','an'],['Sur '+SURFN[m.surf].toLowerCase()+', 52 semaines','sf'],['Face au Top 50, 52 semaines','t50']];
  const cell=w=>`<td><b>${tnPc(tnWL(w))}</b><br><small class="mut">${w[0]}-${w[1]}</small></td>`;
- return tnTabs('fm',[['f','Forme'],['c','Classement']])+ln(A,'#3ddc84')+ln(B,'#ff5a5f')+`<p class="nbn">Pastilles : les 10 derniers matchs, le plus récent à gauche. L’indice ⚡ donne plus de poids aux matchs récents.</p>`
+ return ln(A,'#3ddc84')+ln(B,'#ff5a5f')+`<p class="nbn">Pastilles : les 10 derniers matchs, le plus récent à gauche. L’indice ⚡ donne plus de poids aux matchs récents.</p>`
  +`<table class="nbtb" style="margin-top:12px"><tr><th>${n[0]}</th><th style="text-align:center">victoires</th><th>${n[1]}</th></tr>${rows.map(([t,k])=>`<tr>${cell(A.f[k]).replace('<td>','<td style="text-align:left">')}<td style="text-align:center" class="mut">${t}</td>${cell(B.f[k])}</tr>`).join('')}</table>`
- +tnHdr('Courbe de forme')+tnChart(A.roll,B.roll)+`<div class="nbleg"><span><i style="background:#3ddc84"></i>${n[0]}</span><span><i style="background:#ff5a5f"></i>${n[1]}</span></div><p class="nbn">Part de victoires sur une fenêtre glissante de 20 matchs, les 30 derniers matchs de chacun.</p>`
+ +tnHdr('52 dernières semaines')+tnTabs('fm',[['f','Forme'],['c','Classement']])+(TS.fm=='c'?tnRkChart(A,B,n):tnChart(A.roll,B.roll)+`<div class="nbleg"><span><i style="background:#3ddc84"></i>${n[0]}</span><span><i style="background:#ff5a5f"></i>${n[1]}</span></div><p class="nbn">Part de victoires sur une fenêtre glissante de 20 matchs, les 30 derniers matchs de chacun.</p>`)
  +tnHdr('20 derniers matchs · '+n[0])+tnMatchs(A,n)+tnHdr('20 derniers matchs · '+n[1])+tnMatchs(B,n)}
 const tnWin=m=>tnTabs('w',[['an','52 semaines'],['sf','Sur '+SURFN[m.surf].toLowerCase()+' · 3 ans'],['car','Carrière']]);
 function tnRadar(a,b){
