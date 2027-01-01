@@ -97,23 +97,17 @@ if __name__ == "__main__":
                 if m:
                     memoire[m["i"]] = m
         try:
-            # premier lancement : une requête par équipe (moins de 50 matchs chacune, saison en cours)
-            if sum(1 for m in memoire.values() if m["s"] == "final") < 20:
-                for ab in SURNOMS.values():
-                    try:
-                        garder(lire({"team": ab, "status": "final", "limit": 50}))
-                    except RuntimeError as err:
-                        erreurs.append(str(err))
-                        if len(erreurs) >= 3:
-                            break
-            # chaque lancement : 4 jours passés (scores), aujourd'hui et 5 jours à venir (programme)
-            for k in range(-4, 6):
+            # premier lancement : on remonte jour par jour jusqu'au début de la saison (1 requête par jour)
+            debut = -4
+            if sum(1 for m in memoire.values() if m["s"] == "final") < 150:
+                debut = -(et - datetime(saison, 10, 18).date()).days
+            for k in range(debut, 6):
                 jour = (et + timedelta(days=k)).isoformat()
                 try:
                     garder(lire({"date": jour}))
                 except RuntimeError as err:
                     erreurs.append(str(err))
-                    if len(erreurs) >= 6:
+                    if len(erreurs) >= 5:
                         break
         except Exception as err:
             erreurs.append(f"API Ninjas : {err}")
