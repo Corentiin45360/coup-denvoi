@@ -116,7 +116,7 @@ def lire_boite(box, g):
                         [d, adv, dom, mn, entier(s.get("points")), entier(s.get("reboundsTotal")), entier(s.get("assists")),
                          entier(s.get("threePointersMade")), entier(s.get("steals")), entier(s.get("blocks")),
                          entier(s.get("fieldGoalsAttempted")), entier(s.get("threePointersAttempted")),
-                         1 if str(p.get("starter")) in ("1", "True", "true") else 0, g["id"]]))
+                         1 if str(p.get("starter")) in ("1", "True", "true") else 0, g["id"], entier(s.get("fieldGoalsMade"))]))
     return out
 
 
@@ -129,16 +129,18 @@ def defense(joueurs, debut_s="0000"):
             if g[0] < debut_s:
                 continue
             cle = (g[13], g[1], g[0])
-            x = par_match.setdefault(cle, {"G": [0] * 6, "F": [0] * 6, "C": [0] * 6, "pts": 0, "min": 0})
+            x = par_match.setdefault(cle, {"G": [0] * 8, "F": [0] * 8, "C": [0] * 8, "pts": 0, "min": 0})
             for k, idx in enumerate((4, 5, 6, 7, 8, 9)):
                 x[gr][k] += g[idx]
+            x[gr][6] += g[14] if len(g) > 14 else 0
+            x[gr][7] += g[10]
             x["pts"] += g[4]
     sortie = {}
     for (gid, defenseur, d), x in par_match.items():
-        s = sortie.setdefault(defenseur, {"n": 0, "G": [0] * 6, "F": [0] * 6, "C": [0] * 6, "pts": 0, "enc": 0})
+        s = sortie.setdefault(defenseur, {"n": 0, "G": [0] * 8, "F": [0] * 8, "C": [0] * 8, "pts": 0, "enc": 0})
         s["n"] += 1
         for gr in "GFC":
-            for k in range(6):
+            for k in range(8):
                 s[gr][k] += x[gr][k]
         s["pts"] += x["pts"]
     # points marqués par équipe -> rythme : total des deux équipes
@@ -154,7 +156,7 @@ def defense(joueurs, debut_s="0000"):
     for t, s in sortie.items():
         n = max(1, s["n"])
         res[t] = {"n": s["n"], "pts": round(s["pts"] / n, 1),
-                  **{gr: [round(v / n, 2) for v in s[gr]] for gr in "GFC"}}
+                  **{gr: [round(v / n, 2) for v in s[gr][:6]] + [round(100 * s[gr][6] / s[gr][7], 1) if s[gr][7] else None] for gr in "GFC"}}
     return res
 
 
@@ -195,7 +197,7 @@ def lire_boite_espn(summary, ev):
                 fm, fa = paire(g("FG"))
                 out.append((pid, ath.get("displayName") or pid, mon, (ath.get("position") or {}).get("abbreviation") or "", adv, dom,
                             [d, adv, dom, mn, entier(g("PTS")), entier(g("REB")), entier(g("AST")), th, entier(g("STL")),
-                             entier(g("BLK")), fa, ta, 1 if a.get("starter") else 0, "e" + str(ev.get("id"))]))
+                             entier(g("BLK")), fa, ta, 1 if a.get("starter") else 0, "e" + str(ev.get("id")), fm]))
     return out
 
 
@@ -305,7 +307,7 @@ def principal():
         anc = json.load(open("nba_joueurs.json", encoding="utf-8"))
     except (OSError, ValueError):
         anc = {}
-    if anc.get("saison") != saison:
+    if anc.get("saison") != saison or anc.get("v") != 2:
         anc = {}
     joueurs = anc.get("joueurs", {})
     faits = set(anc.get("faits", []))
@@ -351,7 +353,7 @@ def principal():
         print(d)
     with open("nba_joueurs.json", "w", encoding="utf-8") as f:
         json.dump({"maj": now.isoformat(timespec="minutes"), "saison": saison, "source": source, "erreurs": erreurs[:10],
-                   "prec": prec, "diag": diag, "faits": sorted(faits), "def": df, "joueurs": joueurs},
+                   "v": 2, "prec": prec, "diag": diag, "faits": sorted(faits), "def": df, "joueurs": joueurs},
                   f, ensure_ascii=False, separators=(",", ":"))
 
 
