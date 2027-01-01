@@ -319,14 +319,68 @@ NOTE_STATS = ("hold", "ace", "df", "f1in", "f1w", "f2w", "bps", "rgw", "rpw", "r
 BAS = ("df",)
 
 
+# Notes « à niveau d'adversaires égal » : on corrige chaque statistique de ce que les adversaires concèdent d'habitude.
+# stat du joueur -> (donnée de l'adversaire, transformation) ; une statistique absente de la liste n'est pas corrigée.
+CONC = {"hold": ("rgw", 1), "ace": ("cace", 0), "f1w": ("r1w", 1), "f2w": ("r2w", 1), "bps": ("bpc", 1),
+        "rgw": ("hold", 1), "r1w": ("f1w", 1), "r2w": ("f2w", 1), "bpc": ("bps", 1), "rpw": ("spw", 1)}
+BASE, MC = {}, {}
+
+
+def base_joueur(R, cut):
+    rs = [r for r in R if r["d"] >= cut and r["st"] and r["ost"]]
+    if len(rs) < 5:
+        return None
+    a = agg(rs)
+    svp = sum(r["st"]["svpt"] for r in rs)
+    osv = sum(r["ost"]["svpt"] for r in rs)
+    if not svp or not osv:
+        return None
+    b = {k: a.get(k) for k in ("hold", "f1w", "f2w", "bps", "rgw", "r1w", "r2w", "bpc")}
+    b["cace"] = 100.0 * sum(r["ost"]["ace"] for r in rs) / osv
+    b["spw"] = 100.0 * sum(r["st"]["s1won"] + r["st"]["s2won"] for r in rs) / svp
+    return b if all(v is not None for v in b.values()) else None
+
+
+def prepare_base(P, cut):
+    """BASE[pid] : ce que chaque joueur réussit / concède (2 ans) ; MC[stat] : moyenne du circuit de ce que les adversaires concèdent."""
+    BASE.clear()
+    MC.clear()
+    for pid, R in P.items():
+        b = base_joueur(R, cut)
+        if b:
+            BASE[pid] = b
+    for k, (ok, inv) in CONC.items():
+        v = [(100 - b[ok]) if inv else b[ok] for b in BASE.values()]
+        if v:
+            MC[k] = sum(v) / len(v)
+
+
+def adj_vals(rs, a):
+    """Valeurs corrigées du niveau des adversaires rencontrés (par match)."""
+    out = {}
+    for k, (ok, inv) in CONC.items():
+        if a.get(k) is None or k not in MC:
+            continue
+        cs = []
+        for r in rs:
+            if r["st"] and r["ost"]:
+                b = BASE.get(r["oid"])
+                cs.append(((100 - b[ok]) if inv else b[ok]) if b else MC[k])
+        if cs:
+            out[k] = a[k] + (MC[k] - sum(cs) / len(cs))
+    return out
+
+
 def distribs(P, cut):
     D = defaultdict(list)
     for pid, R in P.items():
-        a = agg([r for r in R if r["d"] >= cut and not r["x"]])
+        rs0 = [r for r in R if r["d"] >= cut and not r["x"]]
+        a = agg(rs0)
         if a["ns"] >= 8:
+            av = adj_vals(rs0, a)
             for k in NOTE_STATS:
                 if k != "tbp" and a.get(k) is not None:
-                    D[k].append(a[k])
+                    D[k].append(av.get(k, a[k]))
         if a["tbw"] + a["tbl"] >= 4 and a.get("tbp") is not None:
             D["tbp"].append(a["tbp"])
         if a["decw"] + a["decl"] >= 4:
@@ -345,7 +399,8 @@ def note(D, k, v):
 
 def bloc(rs, D):
     a = agg(rs)
-    a["no"] = {k: note(D, k, a.get(k)) for k in NOTE_STATS}
+    av = adj_vals(rs, a)
+    a["no"] = {k: (note(D, k, av.get(k, a.get(k))) if a["ns"] >= 4 else None) for k in NOTE_STATS}
     dn = a["decw"] + a["decl"]
     a["no"]["dec"] = note(D, "dec", 100.0 * a["decw"] / dn) if dn >= 3 else None
     a["no"]["tbp"] = note(D, "tbp", a["tbp"]) if a["tbw"] + a["tbl"] >= 3 else None
@@ -970,7 +1025,9 @@ def main():
         P, info, H, names = par_joueur(ms)
         cut52 = (MAINT.date() - dt.timedelta(days=364)).strftime("%Y%m%d")
         cut3y = (MAINT.date() - dt.timedelta(days=3 * 365)).strftime("%Y%m%d")
+        prepare_base(P, (MAINT.date() - dt.timedelta(days=730)).strftime("%Y%m%d"))
         D = distribs(P, cut52)
+        diag.append(f"{tour} : notes corrigées du niveau des adversaires ({len(BASE)} joueurs de référence)")
         idx, derniers, idx2 = {}, {}, {}
         for pid, R in P.items():
             if R[-1]["d"] >= (MAINT.date() - dt.timedelta(days=900)).strftime("%Y%m%d"):
@@ -998,7 +1055,7 @@ def main():
         for v in ST.values():
             cnt[v["s"]] += 1
         diag.append(f"{tour} : styles de jeu : {len(ST)} joueurs classés (" + ", ".join(f"{k} {v}" for k, v in sorted(cnt.items(), key=lambda x: -x[1])) + ")")
-        tours[tour] = dict(ST=ST, idx2=idx2, ms=ms, E=E, ES=ES, CS=CS, P=P, info=info, H=H, names=names, D=D, idx=idx, init=init, T=T,
+        tours[tour] = dict(BASE=dict(BASE), MC=dict(MC), ST=ST, idx2=idx2, ms=ms, E=E, ES=ES, CS=CS, P=P, info=info, H=H, names=names, D=D, idx=idx, init=init, T=T,
                            cut52=cut52, cut3y=cut3y, ace_moy=sum(aces_conc) / len(aces_conc) if aces_conc else None,
                            dern=ms[-1]["ts"])
         diag.append(f"{tour} : {len(ms)} matchs chargés, {len(P)} joueurs, dernier tournoi débuté le {ms[-1]['ts']}")
@@ -1006,6 +1063,8 @@ def main():
     jours = [MAINT.date() + dt.timedelta(days=k) for k in range(-1, 7)]
     matchs, joueurs, cache_met = [], {}, {}
     for tour, Z in tours.items():
+        BASE.clear(), MC.clear()
+        BASE.update(Z["BASE"]), MC.update(Z["MC"])
         vus = set()
         for jour in jours:
             try:

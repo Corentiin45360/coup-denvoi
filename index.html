@@ -600,7 +600,7 @@ function tnStats(m,A,B,n){
  const r=(t,k,lo)=>tnRow(t,a.ns>=5?a[k]:null,b.ns>=5?b[k]:null,{f:tnPc,lo,sa:a.no[k]!=null?'note '+a.no[k]:'',sb:b.no[k]!=null?'note '+b.no[k]:''});
  const dn=x=>x.decw+x.decl;
  return tnWin(m)+`<div class="nbleg" style="margin:0 0 4px"><span><i style="background:#3ddc84"></i>${n[0]}</span><span><i style="background:#ff5a5f"></i>${n[1]}</span></div>`+tnRadar(a.no,b.no)
- +`<p class="nbn" style="text-align:center">Notes sur 100 face aux autres joueurs du circuit (52 dernières semaines) : 50 = la moyenne, 80 = parmi les 20 % meilleurs. Matchs avec stats : ${a.ns} · ${b.ns}.</p>`
+ +`<p class="nbn" style="text-align:center">Notes sur 100, à niveau d’adversaires égal : 50 = la moyenne du circuit (ATP ou WTA, 52 dernières semaines), 80 = parmi les 20 % meilleurs. Un joueur qui affronte des adversaires plus forts que la moyenne voit ses notes relevées.</p>`+`<div style="display:flex;justify-content:space-between;font-weight:800;margin:6px 0"><span>${a.ns}</span><span class="mut" style="font-weight:600">Matchs avec stats</span><span>${b.ns}</span></div>`
  +tnHdr('Au service')+r('Jeux de service gagnés','hold')+r('Aces (des points au service)','ace')+r('Doubles fautes','df',1)+r('1res balles dans le terrain','f1in')+r('Points gagnés sur 1re balle','f1w')+r('Points gagnés sur 2e balle','f2w')+r('Balles de break sauvées','bps')
  +tnHdr('En retour')+r('Jeux de retour gagnés','rgw')+r('Points gagnés en retour','rpw')+r('Retour sur 1re balle','r1w')+r('Retour sur 2e balle','r2w')+r('Balles de break converties','bpc')
  +tnHdr('Moments clés')+r('Tie-breaks gagnés','tbp')+tnRow('Sets décisifs gagnés',dn(a)>=3?100*a.decw/dn(a):null,dn(b)>=3?100*b.decw/dn(b):null,{f:tnPc,sa:a.decw+'-'+a.decl,sb:b.decw+'-'+b.decl})
