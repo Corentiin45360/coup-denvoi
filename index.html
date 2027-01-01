@@ -520,8 +520,8 @@ function tnFiche(garder){
   if(F.idx!=null&&O.idx!=null&&F.idx>O.idx+3)raisons.push(`il est en meilleure forme (${Math.round(F.idx)} % contre ${Math.round(O.idx)} %)`);
   const mot=pf>=68?'Net avantage':pf>=58?'Avantage':'Léger avantage';
   const verdict=`<div class="nbpap"><b>${mot} à ${m.nm[fa]} (${pf} %)</b><p>${raisons.length?'Car '+raisons.join(', et ')+'. ':''}${pf<62?'Ça s’annonce serré : rien n’est joué sur un seul match.':''}</p></div>`;
-  const tabs=[['cles','⭐ Facteurs clés'],['forme','📈 Forme'],['stats','🧭 Stats comparées'],['h2h','🤝 H2H'],['bilan','📊 Bilan'],['tournoi','🏆 Tournoi'],['meteo','🌤 Météo'],['ann','📐 Stats annexes'],['aces','💥 Aces']];
-  const T={cles:tnCles,forme:tnForme,stats:tnStats,h2h:tnH2H,bilan:tnBilan,tournoi:tnTournoi,meteo:tnMeteo,ann:tnAnn,aces:tnAces}[TS.tab];
+  const tabs=[['cles','⭐ Facteurs clés'],['forme','📈 Forme'],['stats','🧭 Stats comparées'],['h2h','🤝 H2H'],['bilan','📊 Bilan'],['tournoi','🏆 Tournoi'],['meteo','🌤 Météo'],['ann','📐 Stats annexes'],['aces','💥 Aces'],['ana','⚔️ Analyse']];
+  const T={cles:tnCles,forme:tnForme,stats:tnStats,h2h:tnH2H,bilan:tnBilan,tournoi:tnTournoi,meteo:tnMeteo,ann:tnAnn,aces:tnAces,ana:tnAna}[TS.tab];
   corps=verdict+`<div class="nbtabs tnmain">${tabs.map(([v,t])=>`<button aria-selected="${TS.tab==v}" onclick="tnSet('tab','${v}')">${t}</button>`).join('')}</div><div class="card">${T(m,A,B,n)}</div>`}
  app.innerHTML=`<button class="back" onclick="tennis(1)">Retour aux matchs</button>${meta}<div style="margin-top:10px">${hero}</div>${corps}<p class="nbn">Analyse statistique tirée des résultats ATP/WTA (Jeff Sackmann, CC BY-NC-SA) : estimation maison, pas un conseil de pari. Les cotes ne sont pas disponibles gratuitement. 18+.</p>`;
  if(!garder)scrollTo(0,0)}
@@ -570,6 +570,32 @@ function tnStats(m,A,B,n){
  +tnHdr('En retour')+r('Jeux de retour gagnés','rgw')+r('Points gagnés en retour','rpw')+r('Retour sur 1re balle','r1w')+r('Retour sur 2e balle','r2w')+r('Balles de break converties','bpc')
  +tnHdr('Moments clés')+r('Tie-breaks gagnés','tbp')+tnRow('Sets décisifs gagnés',dn(a)>=3?100*a.decw/dn(a):null,dn(b)>=3?100*b.decw/dn(b):null,{f:tnPc,sa:a.decw+'-'+a.decl,sb:b.decw+'-'+b.decl})
  +`<p class="nbn">Vert = le meilleur des deux. Stats de service disponibles pour une grande partie des matchs ATP/WTA.</p>`}
+
+function tnIdx(no){const g=ks=>{const v=ks.map(k=>no[k]).filter(x=>x!=null);return v.length>=Math.ceil(ks.length/2)?Math.round(v.reduce((a,b)=>a+b,0)/v.length):null};
+ const s=g(['hold','ace','df','f1in','f1w','f2w']),r=g(['rgw','rpw','r1w','r2w']),c=g(['bps','bpc','tbp','dec']);
+ const t=[s,r,c].filter(x=>x!=null);return{s,r,c,g:t.length==3?Math.round(t.reduce((a,b)=>a+b,0)/3):null}}
+function tnRadar4(a,b){
+ const ax=[['Service','s'],['Retour','r'],['Clutch','c'],['Global','g']],cx=150,cy=125,R=82,pos=(i,v)=>{const t=[0,Math.PI/2,Math.PI,3*Math.PI/2][i];return[cx+R*v/100*Math.sin(t),cy-R*v/100*Math.cos(t)]};
+ const ring=k=>`<polygon fill="none" stroke="#26262e" points="${ax.map((_,i)=>pos(i,k).join(',')).join(' ')}"/>`;
+ const poly=(no,c)=>`<polygon fill="${c}" fill-opacity=".22" stroke="${c}" stroke-width="2" points="${ax.map(([,k],i)=>pos(i,no[k]==null?0:no[k]).join(',')).join(' ')}"/>`;
+ const lab=ax.map(([t],i)=>{const[x,y]=pos(i,122),an=i==1?'start':i==3?'end':'middle';return`<text x="${x}" y="${y+(i==2?8:0)}" text-anchor="${an}" fill="#f4f4f6" font-size="11" font-weight="700">${t}</text>`}).join('');
+ return`<svg viewBox="0 0 300 250" style="width:100%">${[25,50,75,100].map(ring).join('')}${ax.map((_,i)=>`<line x1="${cx}" y1="${cy}" x2="${pos(i,100)[0]}" y2="${pos(i,100)[1]}" stroke="#26262e"/>`).join('')}${poly(a,'#ff6a1f')}${poly(b,'#7c5cff')}${lab}</svg>`}
+function tnAna(m,A,B,n){
+ const a=A.st.car,b=B.st.car;
+ if(a.ns<8||b.ns<8)return`<p class="mut">Pas assez de matchs avec statistiques de service pour l’un des deux joueurs (${a.ns} · ${b.ns}) : l’index de performance n’est pas calculé.</p>`;
+ const x=tnIdx(a.no),y=tnIdx(b.no),v=(p,q)=>p==null||q==null?'–':(p>q?p:q),nm=n.map(tnNm);
+ const top=x.g!=null&&y.g!=null?`${nm[0]} est noté ${x.g} et ${nm[1]} ${y.g} sur notre indice global, qui résume le service, le retour et les moments importants. ${x.g==y.g?'Égalité parfaite.':(x.g>y.g?nm[0]:nm[1])+' ressort devant.'}`:'';
+ const bar=(t,p,q)=>tnRow(t,p,q,{f:tnNum});
+ const sv=(p,q)=>p!=null&&q!=null?Math.round(p-q):null,dl=d=>d==null?'':`<b style="color:${d>=0?'#3ddc84':'#ff6a6a'}">${d>0?'+':''}${d}</b>`;
+ const duel=(nom,s,r)=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid #26262e;font-size:13.5px"><span style="white-space:nowrap">${nom} sert</span><span style="white-space:nowrap"><b>SRV ${s??'–'}</b> <small class="mut">vs</small> <b>RET ${r??'–'}</b> ${dl(sv(s,r)!=null?-(sv(r,s)):null)}</span></div>`;
+ const wl2=(w,lb,p,q)=>tnRow(lb,w(A)[0]+w(A)[1]>=5?100*w(A)[0]/(w(A)[0]+w(A)[1]):null,w(B)[0]+w(B)[1]>=5?100*w(B)[0]/(w(B)[0]+w(B)[1]):null,{f:tnPc,sa:w(A)[0]+'-'+w(A)[1],sb:w(B)[0]+'-'+w(B)[1]});
+ return`<div class="nbpap" style="margin-bottom:10px"><p>${top}</p></div><div class="nbleg" style="margin:0 0 4px"><span><i style="background:#ff6a1f"></i>${n[0]}</span><span><i style="background:#7c5cff"></i>${n[1]}</span></div>`+tnRadar4(x,y)
+ +bar('Service',x.s,y.s)+bar('Retour',x.r,y.r)+bar('Clutch',x.c,y.c)+bar('Global',x.g,y.g)
+ +`<p class="nbn">Indices sur 100, toute la carrière, face aux autres joueurs du circuit : 50 = niveau moyen. Service = jeux gagnés, aces, balles gagnées. Retour = points et jeux gagnés en retour. Clutch = balles de break, tie-breaks, sets décisifs. Sur la dernière année, une surface : onglet Stats comparées.</p>`
+ +tnHdr('Duel service ↔ retour')+duel(nm[0],x.s,y.r)+duel(nm[1],y.s,x.r)+`<p class="nbn">SRV : indice au service de celui qui sert. RET : indice au retour de l’autre. Écart positif : avantage au service.</p>`
+ +tnHdr('Comparaison')+tnRow('Indice de forme',A.idx,B.idx,{f:tnPc})+tnRow('Elo sur '+SURFN[m.surf].toLowerCase(),A.es,B.es,{f:tnNum})
+ +wl2(j=>j.vh.R,'Contre les droitiers')+wl2(j=>j.vh.L,'Contre les gauchers')+wl2(j=>j.fo,'Favori (mieux classé)')+wl2(j=>j.ou,'Outsider (moins bien classé)')
+ +`<p class="nbn">Toute la carrière dans la base (12 dernières années, circuit principal). Le revers (une ou deux mains) n’est pas dans mes sources.</p>`}
 function tnH2H(m,A,B,n){
  const h=m.h2h||[];if(!h.length)return`<p class="mut">Ces deux joueurs ne se sont jamais affrontés (dans les résultats des 12 dernières années).</p>`;
  const ha=h.filter(x=>x[4]).length,hb=h.length-ha;

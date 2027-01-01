@@ -223,7 +223,8 @@ def par_joueur(ms):
             on = m["ln"] if gag else m["wn"]
             P[pid].append(dict(
                 d=m["ts"], tn=m["tn"], lv=m["lv"], surf=m["surf"], rd=m["rd"], bo=m["bo"], w=gag,
-                opp=on, oid=opp, ork=m["lrk"] if gag else m["wrk"],
+                opp=on, oid=opp, ork=m["lrk"] if gag else m["wrk"], rk=m["wrk"] if gag else m["lrk"],
+                oh=(m["lh"] if gag else m["wh"]) or "",
                 sc=m["sc"] if gag else flip(m["sc"]), sets=sets_of(m["sc"], gag), ret=m["ret"],
                 st=m["wst"] if gag else m["lst"], ost=m["lst"] if gag else m["wst"]))
             info[pid] = dict(
@@ -383,7 +384,15 @@ def fiche(pid, P, info, E, ES, CS, surf, cut52, cut3y, tkey, D, moy_ace):
     var = (sum((v - rate) ** 2 for v in vals) / max(1, len(vals) - 1)) if vals else None
     conc = [r["ost"]["ace"] / (r["bo"] / 3.0) for r in [x for x in an if x["st"] and x["ost"]]]
     conc_m = sum(conc) / len(conc) if len(conc) >= 5 else None
+    vh = {"R": [0, 0], "L": [0, 0]}
+    fo, ou = [0, 0], [0, 0]
+    for r in R:
+        if r["oh"] in vh:
+            vh[r["oh"]][0 if r["w"] else 1] += 1
+        if r["rk"] and r["ork"] and r["rk"] != r["ork"]:
+            (fo if r["rk"] < r["ork"] else ou)[0 if r["w"] else 1] += 1
     return {
+        "vh": vh, "fo": fo, "ou": ou,
         "n": I["n"], "ioc": I["ioc"], "rk": I["rk"], "h": I["h"], "ht": I["ht"], "ag": I["ag"],
         "ea": round(E[pid]), "es": round(ES[(pid, surf)]), "ns": CS[(pid, surf)], "idx": idx,
         "l20": [ligne(r) for r in last[:20]],
@@ -401,7 +410,7 @@ def fiche(pid, P, info, E, ES, CS, surf, cut52, cut3y, tkey, D, moy_ace):
 
 
 # ------------------------------------------------------------------ ESPN
-VUS, VUS2 = set(), set()
+VUS, VUS2, ODDS_EX = set(), set(), []
 
 
 def espn(tour, jour):
@@ -446,6 +455,8 @@ def espn(tour, jour):
                     noms.append(a.get("displayName") or a.get("fullName") or a.get("shortName") or "")
                 if not all(noms) or any(n.strip().upper() in ("TBD", "BYE", "TBA") for n in noms):
                     continue
+                if c.get("odds") and not ODDS_EX:
+                    ODDS_EX.append(json.dumps(c.get("odds"), ensure_ascii=False)[:600])
                 st = ((c.get("status") or {}).get("type") or {})
                 ls = []
                 for x in cps:
@@ -729,6 +740,7 @@ def main():
                 matchs.append(m)
         diag.append(f"ESPN {tour} : {len([x for x in matchs if x['tour'] == tour])} matchs de simple")
 
+    diag.append("ESPN cotes (exemple) : " + (ODDS_EX[0] if ODDS_EX else "aucune cote dans les données ESPN"))
     diag.append(f"ESPN : {len(VUS)} événements différents vus")
     diag.append("ESPN coupes/équipes vues : " + (" | ".join(sorted(VUS2)[:12]) or "aucune"))
     inconnus = sorted({n for m in matchs for n, p in zip(m["nm"], m["p"]) if p is None})
