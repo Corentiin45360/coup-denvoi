@@ -371,7 +371,15 @@ def adj_vals(rs, a):
     return out
 
 
+KSH = 8  # prudence : avec peu de matchs, la valeur est ramenée vers la moyenne du circuit
+
+
+def shr(v, m, ns):
+    return v if m is None else m + (v - m) * ns / (ns + KSH)
+
+
 def distribs(P, cut):
+    brut = defaultdict(list)
     D = defaultdict(list)
     for pid, R in P.items():
         rs0 = [r for r in R if r["d"] >= cut and not r["x"]]
@@ -380,13 +388,18 @@ def distribs(P, cut):
             av = adj_vals(rs0, a)
             for k in NOTE_STATS:
                 if k != "tbp" and a.get(k) is not None:
-                    D[k].append(av.get(k, a[k]))
+                    brut[k].append((av.get(k, a[k]), a["ns"]))
         if a["tbw"] + a["tbl"] >= 4 and a.get("tbp") is not None:
             D["tbp"].append(a["tbp"])
         if a["decw"] + a["decl"] >= 4:
             D["dec"].append(100.0 * a["decw"] / (a["decw"] + a["decl"]))
+    moy = {}
+    for k, L in brut.items():
+        moy[k] = sum(v for v, _ in L) / len(L)
+        D[k] = [shr(v, moy[k], n) for v, n in L]
     for k in D:
         D[k].sort()
+    D["_m"] = moy
     return D
 
 
@@ -400,7 +413,9 @@ def note(D, k, v):
 def bloc(rs, D):
     a = agg(rs)
     av = adj_vals(rs, a)
-    a["no"] = {k: (note(D, k, av.get(k, a.get(k))) if a["ns"] >= 4 else None) for k in NOTE_STATS}
+    mo = D.get("_m", {})
+    a["no"] = {k: (note(D, k, shr(av.get(k, a.get(k)), mo.get(k), a["ns"]) if a.get(k) is not None else None) if a["ns"] >= 4 else None)
+               for k in NOTE_STATS}
     dn = a["decw"] + a["decl"]
     a["no"]["dec"] = note(D, "dec", 100.0 * a["decw"] / dn) if dn >= 3 else None
     a["no"]["tbp"] = note(D, "tbp", a["tbp"]) if a["tbw"] + a["tbl"] >= 3 else None
