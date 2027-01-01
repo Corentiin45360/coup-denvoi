@@ -235,7 +235,7 @@ const sum=a=>a.reduce((x,y)=>x+y,0),moy=a=>a.length?sum(a)/a.length:0;
 const f1=x=>x.toFixed(1).replace(".",","),npc=x=>Math.round(x*100)+' %';
 const ord=n=>n==1?'1er':n+'e';
 function nbPrep(){
- const fin=NBA.matchs.filter(m=>m.s=='final'&&m.ty!='preseason'&&m.hs!=null).sort((a,b)=>(a.t||'').localeCompare(b.t||''));
+ const fin=NBA.matchs.filter(m=>m.s=='final'&&m.ty!='preseason'&&m.ty!='cup_final'&&m.hs!=null).sort((a,b)=>(a.t||'').localeCompare(b.t||''));
  const tot=fin.map(m=>m.hs+m.as);
  NB={fin,cache:{},lt:moy(tot)};
 }
