@@ -421,6 +421,7 @@ def fiche(pid, P, info, E, ES, CS, surf, cut52, cut3y, tkey, D, moy_ace):
         "tr": {y: [wl(x), [[r["rd"], r["opp"], r["ork"], 1 if r["w"] else 0, r["sc"]] for r in x]]
                for y, x in sorted(tour.items(), reverse=True)},
         "st": {"an": bloc(an, D), "sf": bloc(sf, D), "car": bloc(R, D)},
+        "ac10": [[r["d"], r["opp"], int(r["st"]["ace"]) if r["st"] else None, r["surf"], r["bo"]] for r in last[:10]],
         "acs": next((i for i, r in enumerate(last) if r["st"]), len(last)),
         "ac": ac20, "acr": rate, "acv": var, "acc": conc_m,
         "dsf": len(sf), "dan": len(an),
@@ -915,10 +916,6 @@ def main():
                 matchs.append(m)
         diag.append(f"ESPN {tour} : {len([x for x in matchs if x['tour'] == tour])} matchs de simple")
 
-    try:
-        sonde_stats()
-    except Exception as e:
-        diag.append(f"sonde stats : {e}")
     diag.append("ESPN cotes (exemple) : " + (ODDS_EX[0] if ODDS_EX else "aucune cote dans les données ESPN"))
     diag.append(f"ESPN : {len(VUS)} événements différents vus")
     diag.append("ESPN coupes/équipes vues : " + (" | ".join(sorted(VUS2)[:12]) or "aucune"))
