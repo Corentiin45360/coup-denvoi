@@ -485,7 +485,100 @@ def espn(tour, jour):
                     rd=((c.get("round") or {}).get("displayName") or ""), etat=st.get("state") or "pre",
                     noms=noms, score=score, gagnant=(0 if win[0] else 1 if win[1] else None),
                     court=((c.get("venue") or {}).get("court") or ""), amb=circuit is None))
+    out.extend(uc_matchs(jour))
     return out
+
+
+UCC = {}
+
+
+def gj(u):
+    return json.loads(get(u.replace("http://", "https://"), 30, BROW))
+
+
+def uc_charge():
+    """United Cup : absente du programme ESPN classique, lue via l'API 'core' (événement 918-ANNÉE)."""
+    out, cache = [], {}
+
+    def ref(x):
+        if isinstance(x, dict) and set(x.keys()) <= {"$ref"} and x.get("$ref"):
+            u = x["$ref"]
+            if u not in cache:
+                cache[u] = gj(u)
+            return cache[u]
+        return x
+
+    ev = None
+    for lg in ("atp", "wta"):
+        try:
+            ev = gj(f"https://sports.core.api.espn.com/v2/sports/tennis/leagues/{lg}/events/918-{MAINT.year}?lang=en&region=us")
+            break
+        except Exception as e:
+            erreurs.append(f"UC core {lg} : {str(e)[:80]}")
+    if not ev:
+        return out
+    nom = ev.get("name") or "United Cup"
+    cs = ev.get("competitions")
+    items = []
+    try:
+        if isinstance(cs, dict) and cs.get("$ref"):
+            u = cs["$ref"] + ("&" if "?" in cs["$ref"] else "?") + "limit=300"
+            items = gj(u).get("items", [])
+        elif isinstance(cs, list):
+            items = cs
+    except Exception as e:
+        erreurs.append(f"UC competitions : {str(e)[:80]}")
+    lo, hi = (MAINT - dt.timedelta(days=1)).strftime("%Y-%m-%d"), (MAINT + dt.timedelta(days=7)).strftime("%Y-%m-%d")
+    vus_type, n_fen = set(), 0
+    for it in items:
+        try:
+            c = ref(it)
+            d = (c.get("date") or c.get("startDate") or "")
+            if not d or d[:10] < lo or d[:10] > hi:
+                continue
+            n_fen += 1
+            typ = json.dumps(c.get("type") or "").lower() + str(c.get("description") or "").lower() + str(c.get("note") or "").lower()
+            vus_type.add(typ[:60])
+            cps = ref(c.get("competitors")) if isinstance(c.get("competitors"), dict) else c.get("competitors")
+            if isinstance(cps, dict):
+                cps = cps.get("items", [])
+            cps = sorted(cps or [], key=lambda x: x.get("order", 0))
+            if "double" in typ or len(cps) != 2 or any("athlete" not in x for x in cps):
+                continue
+            noms = []
+            for x in cps:
+                a = ref(x["athlete"])
+                noms.append(a.get("displayName") or a.get("fullName") or a.get("shortName") or "")
+            if not all(noms) or any(n.upper() in ("TBD", "BYE", "TBA") for n in noms):
+                continue
+            st = c.get("status")
+            try:
+                st = ref(st) if isinstance(st, dict) else st
+            except Exception:
+                st = None
+            etat = (((st or {}).get("type") or {}).get("state")) or ("pre" if d > MAINT.strftime("%Y-%m-%dT%H:%M") else "in")
+            win = [bool(x.get("winner")) for x in cps]
+            rd = c.get("round") if isinstance(c.get("round"), str) else ((c.get("round") or {}).get("displayName") or "")
+            out.append(dict(id="uc" + str(c.get("id") or len(out)), tn=nom, t=d, rd=rd, etat=etat, noms=noms, score="",
+                            gagnant=(0 if win[0] else 1 if win[1] else None), court="", amb=True))
+        except Exception as e:
+            erreurs.append(f"UC compétition : {str(e)[:80]}")
+            if len(erreurs) > 12:
+                break
+    diag.append(f"UC core : {len(items)} compétitions, {n_fen} dans la fenêtre de dates, {len(out)} matchs de simple retenus"
+                + ("" if out else " | clés événement : " + ",".join(list(ev.keys())[:20]) + " | types : " + " ; ".join(sorted(vus_type))[:200]))
+    return out
+
+
+def uc_matchs(jour):
+    if "all" not in UCC:
+        try:
+            UCC["all"] = uc_charge()
+        except Exception as e:
+            UCC["all"] = []
+            erreurs.append(f"UC : {str(e)[:100]}")
+    k = f"{jour:%Y-%m-%d}"
+    return [c for c in UCC["all"] if c["t"][:10] == k]
 
 
 def sonde_uc():
