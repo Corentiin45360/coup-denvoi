@@ -379,7 +379,7 @@ const njE=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'
 const njV=(g,s)=>sum(NJST[s][1].map(k=>g[4+k]));
 const njIni=n=>String(n).split(/\s+/).filter(Boolean).map(x=>x[0]).slice(0,2).join('').toUpperCase();
 const NJFIN={PG:'PG',SG:'SG',SF:'SF',PF:'PF',C:'C',G:'SG',GF:'SG','G-F':'SG',F:'SF',FC:'PF','F-C':'PF',CF:'C','C-F':'C'};
-const njGr=j=>{const d=NJ&&NJ.def&&Object.values(NJ.def)[0];if(d&&!d.PG)return['PG','SG','G'].includes((j.p||'').toUpperCase())?'G':(j.p||'').toUpperCase().includes('C')?'C':'F';return NJFIN[(j.p5||j.p||'').toUpperCase()]||'SF'};
+const njGr=j=>{if(j.pos)return j.pos;const d=NJ&&NJ.def&&Object.values(NJ.def)[0];if(d&&!d.PG)return['PG','SG','G'].includes((j.p||'').toUpperCase())?'G':(j.p||'').toUpperCase().includes('C')?'C':'F';return j.pos||NJFIN[(j.p5||j.p||'').toUpperCase()]||'SF'};
 const njPct=(a,l)=>a.length?a.filter(x=>x>l).length/a.length:null;
 const njCl=p=>p==null?'':p>=.6?'g':p>=.4?'o':'r';
 function njLoad(cb){

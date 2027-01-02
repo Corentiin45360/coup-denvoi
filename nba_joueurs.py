@@ -68,26 +68,48 @@ FIN = {"PG": "PG", "SG": "SG", "SF": "SF", "PF": "PF", "C": "C", "G": "SG", "GF"
        "PF-C": "PF", "C-PF": "C"}
 
 
-def groupe(j):
-    """Un des 5 postes. ESPN ne donne que G / F / C : on garde un poste précis (PG, SG, SF, PF) quand l'effectif
-    le fournit, sinon on affine avec les stats du joueur (passes, rebonds, contres aux 36 minutes)."""
+def cl(x, a=0.0, b=1.0):
+    return max(a, min(b, x))
+
+
+def score(j):
+    """Poste sur une échelle continue : 1 = meneur, 2 = arrière, 3 = ailier, 4 = ailier fort, 5 = pivot.
+    Combine la taille (effectifs ESPN, si disponible), le poste ESPN (G / F / C) et les stats aux 36 minutes."""
     fin = (j.get("p5") or "").upper()
-    if fin in ("PG", "SG", "SF", "PF", "C"):
-        return fin
     p = (j.get("p5") or j.get("p") or "").upper()
     base = FIN.get(p, "SF")
     g = j.get("g") or []
     mn = sum(x[3] for x in g)
-    if mn < 150 or base == "C":
-        return base
-    a, r, b = (sum(x[i] for x in g) / mn * 36 for i in (6, 5, 9))
+    if mn >= 150:
+        a, r, b = (sum(x[i] for x in g) / mn * 36 for i in (6, 5, 9))
+    else:
+        a, r, b = 3.5, 5.5, 0.6
     if base in ("PG", "SG"):
-        return "PG" if a >= 4.3 else "SG"
-    if base in ("SF", "PF"):
-        if r >= 10 or b >= 2.0:
-            return "C"
-        return "PF" if (r >= 7.0 or (a >= 4.5 and r >= 6.5)) else "SF"
-    return base
+        st = 1 + 1.6 * (1 - cl(a / 8))            # beaucoup de passes -> meneur
+    elif base == "C":
+        st = 4.5 + 0.5 * cl((r - 8) / 6)
+    else:
+        st = 2.7 + 2.0 * cl((r - 4) / 8) + 0.4 * cl((b - 0.5) / 2) - 0.5 * cl((a - 3) / 5)
+    st = cl(st, 1, 5)
+    ht = j.get("ht")
+    if ht and 60 < ht < 95:
+        sh = 1 + 4 * cl((ht - 73) / 11)            # 1,85 m -> 1 ; 2,13 m -> 5
+        st = 0.55 * sh + 0.45 * st
+    if fin in ("PG", "SG", "SF", "PF", "C"):
+        st = 0.5 * st + 0.5 * (GR.index(fin) + 1)
+    return cl(st, 1, 5)
+
+
+def poids(j):
+    """Répartition du joueur entre les deux postes voisins : un 2,3 compte 70 % arrière et 30 % ailier."""
+    s = score(j)
+    lo = min(4, int(s))
+    f = s - lo
+    return {GR[lo - 1]: 1 - f, GR[lo]: f}
+
+
+def groupe(j):
+    return GR[int(round(score(j))) - 1]
 
 
 def postes(base, erreurs):
@@ -107,7 +129,7 @@ def postes(base, erreurs):
                 for x in (a.get("items") if isinstance(a, dict) and "items" in a else [a]):
                     ab = str((x.get("position") or {}).get("abbreviation") or "").upper()
                     if x.get("id") and ab:
-                        out[str(x["id"])] = ab
+                        out[str(x["id"])] = (ab, x.get("height"))
         except Exception as err:
             erreurs.append(f"effectif {tid} : {err}")
     return out
@@ -161,19 +183,21 @@ def lire_boite(box, g):
 
 
 def defense(joueurs, debut_s="0000"):
-    """Ce que chaque équipe concède, par match et par poste (G/F/C) : moyenne des totaux de l'adversaire + rythme."""
+    """Ce que chaque équipe concède, par match et par poste (PG, SG, SF, PF, C) : moyenne des totaux de l'adversaire + rythme.
+    Chaque joueur est réparti entre ses deux postes voisins (voir poids())."""
     par_match = {}  # (id match, équipe qui défend) -> {'G': [6 stats], 'F':…, 'C':…, 'tot': pts}
     for j in joueurs.values():
-        gr = groupe(j)
+        pw = poids(j)
         for g in j["g"]:
             if g[0] < debut_s:
                 continue
             cle = (g[13], g[1], g[0])
-            x = par_match.setdefault(cle, {g: [0] * 8 for g in GR} | {"pts": 0, "min": 0})
-            for k, idx in enumerate((4, 5, 6, 7, 8, 9)):
-                x[gr][k] += g[idx]
-            x[gr][6] += g[14] if len(g) > 14 else 0
-            x[gr][7] += g[10]
+            x = par_match.setdefault(cle, {g_: [0] * 8 for g_ in GR} | {"pts": 0, "min": 0})
+            for gr, w in pw.items():
+                for k, idx in enumerate((4, 5, 6, 7, 8, 9)):
+                    x[gr][k] += w * g[idx]
+                x[gr][6] += w * (g[14] if len(g) > 14 else 0)
+                x[gr][7] += w * g[10]
             x["pts"] += g[4]
     sortie = {}
     for (gid, defenseur, d), x in par_match.items():
@@ -372,10 +396,14 @@ def principal():
             else:
                 prec = True
             pos5 = postes(base, erreurs)
-            for pid, ab in pos5.items():
+            for pid, (ab, ht) in pos5.items():
                 if pid in joueurs:
                     joueurs[pid]["p5"] = ab
-            diag.append(f"postes précis : {sum(1 for j in joueurs.values() if j.get('p5'))} joueurs sur {len(joueurs)}")
+                    try:
+                        joueurs[pid]["ht"] = float(ht) if ht else None
+                    except (TypeError, ValueError):
+                        pass
+            diag.append(f"postes ESPN : {sum(1 for j in joueurs.values() if j.get('p5'))} joueurs, tailles : {sum(1 for j in joueurs.values() if j.get('ht'))} sur {len(joueurs)}")
             break
         except Exception as err:
             diag.append(f"ESPN {base.split('/apis')[0].replace('https://', '')} : {err}")
@@ -390,6 +418,8 @@ def principal():
     for j in joueurs.values():  # de la saison précédente, on ne garde que les 12 derniers matchs de chaque joueur
         vieux = [g for g in j["g"] if g[0] < debut_s][-12:]
         j["g"] = vieux + [g for g in j["g"] if g[0] >= debut_s]
+    for j in joueurs.values():
+        j["pos"] = groupe(j)
     df = defense(joueurs, debut_s)
     diag.append(f"source {source} : {requetes} requêtes, {nouveaux} matchs ajoutés, {len(faits)} matchs en mémoire, {len(joueurs)} joueurs")
     for e in erreurs[:10]:
