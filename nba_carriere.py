@@ -8,7 +8,7 @@ La saison en cours vient de nba_joueurs.json, le site assemble les deux.
 import json
 import os
 import time
-from datetime import datetime
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from nba_joueurs import ALIAS, lire
@@ -16,7 +16,7 @@ from nba_joueurs import ALIAS, lire
 HOTES = ["https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba/",
          "https://site.api.espn.com/apis/common/v3/sports/basketball/nba/"]
 ANCIENS = {"NJ": "BKN", "NJN": "BKN", "SEA": "OKC", "NOH": "NOP", "NOK": "NOP", "VAN": "MEM", "GS": "GSW", "CHH": "CHA"}
-BUDGET = int(os.environ.get("CARRIERE_BUDGET", "700"))
+BUDGET = int(os.environ.get("CARRIERE_BUDGET", "1500"))
 PREMIERE = 2004  # saison ESPN (année de fin) la plus ancienne qu'on remonte
 
 
@@ -93,17 +93,26 @@ def principal():
         car = {}
     fiches = car.get("j", {})
     diag, erreurs = [], []
+    # équipes qui jouent dans les 3 prochains jours : leurs joueurs passent en premier
+    bientot = set()
+    try:
+        auj = datetime.now(ZoneInfo("America/New_York")).date()
+        for m in json.load(open("nba.json", encoding="utf-8")).get("matchs", []):
+            if m.get("s") != "final" and str(auj) <= str(m.get("d")) <= str(auj + timedelta(days=3)):
+                bientot.update([m.get("h"), m.get("a")])
+    except (OSError, ValueError):
+        pass
     # joueurs utiles : ceux qui ont de vraies minutes, les plus utilisés d'abord
     cand = []
     for pid, j in base.get("joueurs", {}).items():
         g = j.get("g") or []
         r = g[-10:]
         if len(g) >= 3 and r and sum(x[3] for x in r) / len(r) >= 10:
-            cand.append((-sum(x[3] for x in r) / len(r), pid))
+            cand.append((0 if j.get("t") in bientot else 1, -sum(x[3] for x in r) / len(r), pid))
     cand.sort()
     requetes = ok = 0
     hote = None
-    for _, pid in cand:
+    for _, _, pid in cand:
         f = fiches.setdefault(pid, {"s": [], "fin": False, "o": {}})
         if f["fin"]:
             continue
@@ -153,7 +162,7 @@ def principal():
                 vu[r[0]] = r
             f["o"][o] = sorted(vu.values())
     faits = sum(1 for f in fiches.values() if f["fin"])
-    diag.append(f"carrière : {requetes} requêtes ({ok} réussies), {faits} joueurs complets sur {len(cand)}")
+    diag.append(f"carrière : {requetes} requêtes ({ok} réussies), {faits} joueurs complets sur {len(cand)}, {len(bientot)} équipes prioritaires")
     for e in erreurs[:8]:
         print("ERREUR", e)
     for d in diag:
