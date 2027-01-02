@@ -194,7 +194,8 @@ footer{padding:12px 0}
 .njc{display:block;width:100%;text-align:left;background:#15151a;border:1px solid #26262e;border-radius:18px;padding:12px;margin-bottom:10px;color:inherit;font:inherit;cursor:pointer}.njc:hover{border-color:#878df5}
 .njh{display:flex;align-items:center;gap:10px}.njn{flex:1;min-width:0}.njn b{display:block;font:800 15px Figtree;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.njn small{display:flex;align-items:center;gap:4px;color:#9a9aa6;font-size:11.5px}.njn small img,.njn small .nblg{width:16px;height:16px}
 .njbd{position:absolute;right:-3px;bottom:-3px;width:19px;height:19px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 0 0 2px #0b0b0e}.njbd img{width:14px;height:14px;object-fit:contain}.njav.big .njbd{width:24px;height:24px}.njav.big .njbd img{width:18px;height:18px}.njav{position:relative;flex:none;width:42px;height:42px;border-radius:50%;background:#26243f;color:#b9a8ff;display:grid;place-items:center;font:800 14px Figtree}.njav.big{width:56px;height:56px;font-size:18px}
-.njring{flex:none;width:58px;height:58px}.njlm{display:block!important;margin-top:4px;font-size:13px!important;color:#9a9aa6}.njlm b{color:#fff;font-size:17px;display:inline!important}.njlm span{margin:0 2px 0 8px}.njnr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #1d1d24}.njnr div{min-width:0}.njnr b{display:block;font-size:14px}.njnr small{display:block;font-size:12px;margin-top:2px}.njnr>span{font:800 17px Figtree;flex:none}.njnr .g{color:#3ddc84}.njnr .o{color:#f5c542}.njnr .r{color:#ff5a5f}
+.njring{flex:none;width:58px;height:58px}.njlm{display:block!important;margin-top:4px;font-size:13px!important;color:#9a9aa6}.njlm b{color:#fff;font-size:17px;display:inline!important}.njlm span{margin:0 2px 0 8px}.njnr2{border:1px solid #26262e;border-radius:14px;padding:12px;margin:8px 0;background:#101014}.njnh{display:flex;align-items:center;gap:6px}.njnh b{font-size:14px}.njnh em{font-style:normal;font-size:12px;background:#1f1f27;border-radius:10px;padding:2px 8px;color:#cfcfd6;white-space:nowrap}.njni{font-size:22px}.njnb{flex:1;height:10px;background:#1c1c22;border-radius:8px;overflow:hidden;min-width:14px}.njnb u{display:block;height:100%;border-radius:8px}.njnb u.g{background:#3ddc84}.njnb u.r{background:#ff5a5f}.njnb u.n{background:#555}.njnv{font:800 15px Figtree;white-space:nowrap}.njnv.g{color:#3ddc84}.njnv.r{color:#ff5a5f}.njnv.n{color:#9a9aa6}.njnr2 small{display:block;margin-top:8px;font-size:13px}
+.njnr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #1d1d24}.njnr div{min-width:0}.njnr b{display:block;font-size:14px}.njnr small{display:block;font-size:12px;margin-top:2px}.njnr>span{font:800 17px Figtree;flex:none}.njnr .g{color:#3ddc84}.njnr .o{color:#f5c542}.njnr .r{color:#ff5a5f}
 .njl{text-align:right;line-height:1.15}.njl b{display:block;font:800 20px Figtree}.njl small{display:block;color:#9a9aa6;font-size:10.5px}
 .njpl{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin-top:10px}
 .njx{border-radius:10px;padding:5px 2px;text-align:center;background:#1f2026;min-width:0}.njx em{display:block;font:700 9.5px Figtree;font-style:normal;color:#9a9aa6;white-space:nowrap}.njx b{font:800 12.5px Figtree}
@@ -461,25 +462,38 @@ function njProj(x){
  if(x.dr&&x.dr.avg){const d=(x.dr.v/x.dr.avg-1)*.5;f*=1+d;adj.push(['Défense adverse',d])}
  if(la&&la.total){const d=(la.total/NB.lt-1)*.5;f*=1+d;adj.push(['Rythme attendu du match',d])}
  return{proj:base*f,base,adj}}
+const NJDC={};
+function njDefMap(grp,st){const k=grp+'|'+st;if(NJDC[k])return NJDC[k];const D=NJ.def||{},ks=NJST[st][1],o={};for(const t of Object.keys(D))if(D[t][grp])o[t]=sum(ks.map(q=>D[t][grp][q]));const vs=Object.values(o);return NJDC[k]={o,avg:vs.length?moy(vs):null}}
+const NJU={pts:'pts',reb:'reb.',ast:'passes',p3:'tirs à 3 pts',pr:'pts',pa:'pts',ra:'reb.',pra:'pts',st:'int.',bl:'contres'};
 function njNote(x){
- const C=[],cl=(v,a)=>Math.max(-1,Math.min(1,v/a)),add=(lab,w,v,txt)=>C.push({lab,w,v,txt});
- const m=x.m,tm=x.j.t,opp=x.opp,st=NS.njs;
- if(x.dr)add('Défense adverse',.24,(x.dr.rk-15.5)/14.5,ord(x.dr.rk)+' sur '+x.dr.n+' face à son poste');
- if(x.avg>0)add('Forme du moment',.2,cl((.5*x.l5+.5*x.l10)/x.avg-1,.3),'5 derniers '+f1(x.l5)+' · 10 derniers '+f1(x.l10)+' · saison '+f1(x.avg));
- const la=m&&nbCote(m),D=NJ.def||{};let tot=null,ref=null;
- if(la&&la.total&&NB&&NB.lt){tot=la.total;ref=NB.lt}
- else if(D[tm]&&D[tm].tot!=null&&D[opp]&&D[opp].tot!=null){const ts=Object.values(D).map(d=>d.tot).filter(v=>v!=null);tot=(D[tm].tot+D[opp].tot)/2;ref=moy(ts)}
- if(tot!=null&&ref)add('Rythme du match',.12,cl(tot/ref-1,.04),'Total attendu '+f1(tot)+' · moyenne ligue '+f1(ref));
- const mins=(x.cur.length?x.cur:x.gs).map(g=>g[3]),m5=moy(x.gs.slice(-5).map(g=>g[3])),mS=moy(mins);
- if(mS>0)add('Minutes',.14,cl(m5/mS-1,.2),f1(m5)+' min sur les 5 derniers · '+f1(mS)+' en saison');
+ const C=[],m=x.m,tm=x.j.t,opp=x.opp,st=NS.njs,a=x.avg,D=NJ.def||{},u=NJU[st]||'pts';
+ const add=(ic,lab,badge,v,txt)=>C.push({ic,lab,badge,v,txt});
+ if(!(a>0))return{score:50,C,bl:false,unit:u,sum:0};
+ const m10=moy(x.gs.slice(-10).map(g=>g[3])),mS=moy((x.cur.length?x.cur:x.gs).map(g=>g[3]));
+ // 1. absents de son équipe
  const bl=NBP&&NBP.blesses&&Object.keys(NBP.blesses).length;
- if(bl){const ab=njAbsents(tm).filter(a=>a.n!=x.j.n),sm=sum(ab.map(a=>a.min||0));
-  add('Absents dans son équipe',.12,Math.min(1,sm/48),ab.length?'Sans '+ab.slice(0,3).map(a=>a.n+(a.pts!=null?' ('+f1(a.pts)+' pts)':'')).join(', '):'Aucun absent notable');
-  const ao=njAbsents(opp),so=sum(ao.map(a=>a.min||0));
-  add('Absents chez l’adversaire',.06,Math.min(1,so/48)*.6,ao.length?ao.slice(0,3).map(a=>a.n).join(', ')+' absent'+(ao.length>1?'s':''):'Aucun absent notable')}
- if(x.hs.length>=2&&x.avg>0)add('Face à cette équipe',.08,cl(moy(x.hs)/x.avg-1,.3)*Math.min(1,x.hs.length/6),f1(moy(x.hs))+' de moyenne sur '+x.hs.length+' matchs');
- const t=sum(C.map(c=>c.w*c.v)),score=Math.round(50+50*Math.max(-1,Math.min(1,t*1.5)));
- return{score,C,bl:!!bl}}
+ if(bl){const ab=njAbsents(tm).filter(q=>q.n!=x.j.n),sp=sum(ab.map(q=>q.pts||0)),ts=D[tm]&&D[tm].tot!=null&&D[tm].pts!=null?D[tm].tot-D[tm].pts:114,sh=Math.min(.6,sp/ts),ex=Math.max(0,sh-.1);
+  add('🚑','Absents '+tm,'',a*ex/(1-sh)*.5,ab.length?'Sans '+ab.slice(0,3).map(q=>q.n).join(', ')+' : '+Math.round(sh*100)+' % des points de l’équipe, contre 10 % d’habitude':'Aucun absent notable')}
+ // 2. forme par minute
+ const r10=sum(x.gs.slice(-10).map(g=>njV(g,st)))/Math.max(1,sum(x.gs.slice(-10).map(g=>g[3]))),cg=(x.cur.length?x.cur:x.gs),rS=sum(cg.map(g=>njV(g,st)))/Math.max(1,sum(cg.map(g=>g[3])));
+ add('📈','Forme','',(r10-rS)*m10*.5,r10>rS*1.02?'Plus productif par minute ces derniers matchs':r10<rS*.98?'Moins productif par minute ces derniers matchs':'Productivité par minute stable');
+ // 3. rythme
+ const la=m&&nbCote(m);let tot=null,ref=null;
+ if(la&&la.total&&NB&&NB.lt){tot=la.total;ref=NB.lt}else if(D[tm]&&D[tm].tot!=null&&D[opp]&&D[opp].tot!=null){tot=(D[tm].tot+D[opp].tot)/2;ref=moy(Object.values(D).map(d=>d.tot).filter(v=>v!=null))}
+ if(tot!=null&&ref)add('⚡','Rythme du match',tot>=ref*1.01?'Rapide':tot<=ref*.99?'Lent':'Moyen',a*(tot/ref-1),'Total attendu '+f1(tot)+' · moyenne de la ligue '+f1(ref));
+ // 4. défense adverse
+ if(x.dr&&x.dr.avg)add('🛡️','Défense '+opp,ord(x.dr.rk)+'/'+x.dr.n,a*(x.dr.v/x.dr.avg-1)*.5,x.dr.rk>=21?'Défense perméable face à son poste : '+ord(x.dr.rk)+'/30 (1 = concède le moins)':x.dr.rk<=10?'Avare face à son poste : '+ord(x.dr.rk)+'/30 (1 = concède le moins)':'Défense moyenne face à son poste : '+ord(x.dr.rk)+'/30');
+ // 5. calendrier
+ const dm=njDefMap(njGr(x.j),st);
+ if(dm.avg){const fs=x.gs.slice(-10).map(g=>dm.o[g[1]]).filter(v=>v!=null);if(fs.length>=5){const r=moy(fs)/dm.avg-1;add('📅','Calendrier',r>.01?'déf. perméables':r<-.01?'déf. solides':'neutre',-a*r*.5,r>.01?'Moyenne construite face à des défenses plutôt perméables':r<-.01?'Moyenne construite face à des défenses plutôt solides':'Calendrier récent équilibré')}}
+ // 6. niveau de la saison passée
+ const pv=x.gs.filter(g=>g[0]<NJ.dbs).map(g=>njV(g,st));
+ if(pv.length>=5&&x.cur.length>=5){const pm=moy(pv);add('📊','Son niveau de '+((NJ.saison||2026)-1)+'-'+String(NJ.saison||2026).slice(2),'',(pm-a)*.15,a>pm?'Sa moyenne dépasse son niveau de la saison passée':'Sa moyenne est sous son niveau de la saison passée')}
+ // 7. temps de jeu
+ const m3=moy(x.gs.slice(-3).map(g=>g[3]));
+ if(mS>0)add('⏱️','Temps de jeu','',a*(m3/mS-1)*.25,Math.round(m3)+' min sur ses 3 derniers matchs, contre '+f1(mS)+' de moyenne');
+ const s=sum(C.map(c=>c.v)),score=Math.max(1,Math.min(99,Math.round(50+90*s/a)));
+ return{score,C,bl:!!bl,unit:u,sum:s}}
 const njNc=s=>s>=60?'g':s>=45?'o':'r';
 function njRing(s){const c=RCOL[njNc(s)],R=24,L=2*Math.PI*R;return`<svg class="njring" viewBox="0 0 60 60"><circle cx="30" cy="30" r="${R}" fill="none" stroke="#26262e" stroke-width="6"/><circle cx="30" cy="30" r="${R}" fill="none" stroke="${c}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(L*s/100).toFixed(1)} ${L.toFixed(1)}" transform="rotate(-90 30 30)"/><text x="30" y="36" text-anchor="middle" font-size="19" font-weight="800" fill="#fff" font-family="Figtree,sans-serif">${s}</text></svg>`}
 function njAbsents(tm){const b=(NBP&&NBP.blesses&&NBP.blesses[tm])||[];
@@ -547,7 +561,8 @@ function njFiche(garder){
  const drc=x.dr?(x.dr.rk<=10?'r':x.dr.rk>=21?'g':'o'):'n';
  const pH=x.hs.length?x.h2.filter(g=>njV(g,st)>l).length/x.hs.length:null;
 
- const nt=njNote(x),ntB=nt.C.map(c=>{const pts=Math.round(c.w*c.v*75);return`<div class="njnr"><div><b>${c.lab}</b><small class="mut">${c.txt}</small></div><span class="${pts>2?'g':pts<-2?'r':'o'}">${pts>0?'+':''}${pts}</span></div>`}).join('')+(nt.bl?'':'<p class="mut">Les absents ne sont pas pris en compte : la liste des blessés est indisponible pour l’instant.</p>')+'<p class="mut">Note sur 100 : 50 = neutre, au-dessus = contexte favorable pour la statistique choisie, en dessous = défavorable.</p>';
+ const nt=njNote(x),mxv=Math.max(.5,...nt.C.map(c=>Math.abs(c.v))),pf=v=>(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(1).replace('.',',');
+ const ntB='<h4 style="margin:0 0 8px">Ce qui pèse sur le score</h4>'+nt.C.map(c=>{const k=c.v>.04?'g':c.v<-.04?'r':'n',w=Math.max(3,Math.round(Math.abs(c.v)/mxv*100));return`<div class="njnr2"><div class="njnh"><span class="njni">${c.ic}</span><b>${c.lab}</b>${c.badge?`<em>${c.badge}</em>`:''}<div class="njnb"><u class="${k}" style="width:${w}%"></u></div><span class="njnv ${k}">${pf(c.v)} ${nt.unit.length>5?'':nt.unit}</span></div><small class="mut">${c.txt}</small></div>`}).join('')+(nt.bl?'':'<p class="mut">Les absents ne sont pas pris en compte : la liste des blessés est indisponible pour l’instant.</p>')+`<p class="mut">Effets estimés sur sa production (${nt.unit}). Somme : ${pf(nt.sum)} → note ${nt.score}/100 (50 = neutre).</p>`;
  const corps=nbAcc('nj9','Note du matchup',nt.score+' / 100',ntB,njNc(nt.score))+nbAcc('nj1','Pourquoi cette projection',t1+' · '+f1(pr.proj),a1,c1)+nbAcc('nj2','Le match',ct&&ct.fav?ct.fav+' −'+String(ct.ligne).replace('.',',')+(ct.total?' · '+String(ct.total).replace('.',','):''):(pm==null?'':nbN(m.h)+' '+Math.round(pm*100)+' %'),a2,'n')+nbAcc('nj3','Compo probable',starts>=8?'Titulaire':starts<=2?'Remplaçant':'Rotation',a3,starts>=8?'g':starts<=2?'r':'o')+nbAcc('nj4','Face à '+nbN(opp),x.hs.length?x.h2.filter(g=>njV(g,st)>l).length+'/'+x.hs.length+' au-dessus':'',a4,pH==null?'n':njCl(pH))+nbAcc('nj5','Défense adverse',x.dr?ord(x.dr.rk)+'/'+x.dr.n+' vs '+GRN[mygr][2]:'',a5,drc)+nbAcc('nj7','Rythme du match',tEx==null?'':ryT+' · '+f1(tEx),a7,ryC)+nbAcc('nj8','Historique',x.gs.length?ov(x.gs)+'/'+x.gs.length+' au-dessus':'',a8,x.gs.length?njCl(ov(x.gs)/x.gs.length):'n')+nbAcc('nj6','Tous ses matchs',x.gs.length+' m.',a6,'n');
  app.innerHTML=`<button class="back" onclick="nba(1)">Retour aux joueurs</button><div class="njhd">${njAv(j,1)}<div><h2 style="margin:0">${njE(j.n)}</h2><small class="mut">${nbLogo(j.t)} ${nbN(j.t)} · ${njE(j.p||'')} · ${nbFr(m.d,{weekday:'short',day:'numeric',month:'short'})} ${m.s=='final'?'':nbHeure(m.t)}</small></div></div><div class="njks sai"><div><small>Pts</small><b>${sai(4)}</b></div><div><small>Reb</small><b>${sai(5)}</b></div><div><small>Pas</small><b>${sai(6)}</b></div><div><small>Min</small><b>${sai(3)}</b></div></div><div class="nbtabs njst">${chips}</div><div class="card"><div class="njchh"><h3 style="margin:0">Match par match</h3><span class="njln"><button onclick="njLn(-.5)">−</button><b onclick="njLnP()" style="cursor:pointer;text-decoration:underline dotted" title="Taper la ligne">${dl(l)}</b><button onclick="njLn(.5)">+</button></span></div><small class="mut">Ligne ${NJL[NJID+'|'+st]!=null?'modifiée':'estimée'} · ${o10}/${g10.length} au-dessus (${g10.length?Math.round(o10/g10.length*100):0} %) · moy. 10 derniers ${f1(x.l10)} · saison ${f1(x.avg)}</small>${njChart(x,pr.proj)}${g10.some(g=>g[0]<NJ.dbs)?'<small class="mut">Barres pâles : matchs de la saison précédente, pour compléter ses 10 derniers.</small>':''}${tirs}</div><div class="card"><h3>Repères — ligne ${dl(l)}</h3>${reperes}</div>${ceSoir}<div class="dk">Toutes les analyses</div>${corps}<p class="nbn">Ligne et projection calculées par Statsco à partir des matchs de la saison (source ESPN) : aucune ligne de bookmaker n’est disponible gratuitement. Pas un conseil de pari. 18+.</p>`;
  if(!garder)scrollTo(0,0)}
