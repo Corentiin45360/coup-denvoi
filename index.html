@@ -482,7 +482,7 @@ function njFiche(garder){
  const sz=d=>{const y=+d.slice(0,4),mo=+d.slice(5,7),s=mo>=8?y:y-1;return s+'-'+String(s+1).slice(2)};
  const pc=p=>{const v=Math.round(p*1000)/10;return(v%1?v.toFixed(1):String(Math.round(v)))+'%'};
  const tile=(t,p,n,sub,hl)=>`<div class="njt1 ${hl&&p!=null?'hl '+njCl(p):''}"><small>${t}</small><span class="${njCl(p)}">${p==null||!n?'–':pc(p)}</span><small class="njt2">${p==null||!n?'':Math.round(p*n)+'/'+n}</small>${sub?`<small class="njt2">${sub}</small>`:''}</div>`;
- const reperes=`<div class="njtl">${tile('Saison',x.serC.length?x.ps:null,x.serC.length,'en '+(NJ.saison||2026)+'-'+String((NJ.saison||2026)+1).slice(2))}${tile('5 derniers',x.p5,Math.min(5,x.ser.length))}${tile('10 derniers',x.p10,Math.min(10,x.ser.length),'',1)}${tile('20 derniers',x.p20,Math.min(20,x.ser.length))}${tile('Face à '+opp,x.hs.length?x.ph:null,x.hs.length,x.h2.length?'depuis '+sz(x.h2[0][0]):'')}</div>`;
+ const reperes=`<div class="njtl">${tile('Saison',x.serC.length?x.ps:null,x.serC.length)}${tile('5 derniers',x.p5,Math.min(5,x.ser.length))}${tile('10 derniers',x.p10,Math.min(10,x.ser.length),'',1)}${tile('20 derniers',x.p20,Math.min(20,x.ser.length))}${tile('Face à '+opp,x.hs.length?x.ph:null,x.hs.length,x.h2.length?'depuis '+sz(x.h2[0][0]):'')}</div>`;
  const tirs=(st=='pts'||st=='p3')?`<div class="njtr"><small>${st=='p3'?'3 pts tentés':'Tirs tentés'}</small><div>${g10.map(g=>`<b>${g[st=='p3'?11:10]}</b>`).join('')}<b></b></div></div>`:'';
  const ab=njAbsents(j.t),abo=njAbsents(opp);
  const tags=[];
