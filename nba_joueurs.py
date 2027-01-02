@@ -217,10 +217,14 @@ def defense(joueurs, debut_s="0000"):
             a, b = list(v)
             for t, o in ((a, b), (b, a)):
                 sortie[t]["enc"] += v[t]
+                sortie[t]["pf"] = sortie[t].get("pf", 0) + v[o]
+                sortie[t]["np"] = sortie[t].get("np", 0) + 1
     res = {}
     for t, s in sortie.items():
         n = max(1, s["n"])
+        npair = s.get("np", 0)
         res[t] = {"n": s["n"], "pts": round(s["pts"] / n, 1),
+                  "tot": round((s["enc"] + s.get("pf", 0)) / npair, 1) if npair else None,  # total moyen des matchs de l'équipe
                   **{gr: [round(v / n, 2) for v in s[gr][:6]] + [round(100 * s[gr][6] / s[gr][7], 1) if s[gr][7] else None] for gr in GR}}
     return res
 
