@@ -125,11 +125,12 @@ def postes(base, erreurs):
         try:
             r = lire(base + f"teams/{tid}/roster", essais=2, delai=30)
             time.sleep(0.2)
+            eq = abr(r.get("team")) or ""
             for a in r.get("athletes") or []:
                 for x in (a.get("items") if isinstance(a, dict) and "items" in a else [a]):
                     ab = str((x.get("position") or {}).get("abbreviation") or "").upper()
                     if x.get("id") and ab:
-                        out[str(x["id"])] = (ab, x.get("height"))
+                        out[str(x["id"])] = (ab, x.get("height"), eq)
         except Exception as err:
             erreurs.append(f"effectif {tid} : {err}")
     return out
@@ -268,7 +269,9 @@ def lire_boite_espn(summary, ev):
 def ajouter(joueurs, lignes):
     for pid, nom, eqp, pos, adv, dom, ligne in lignes:
         j = joueurs.setdefault(pid, {"n": nom, "t": eqp, "p": pos, "g": []})
-        j["n"], j["t"] = nom, eqp
+        j["n"] = nom
+        if not j["g"] or ligne[0] >= max(x[0] for x in j["g"]):  # l'équipe = celle du match le plus récent
+            j["t"] = eqp
         if pos:
             j["p"] = pos
         j["g"].append(ligne)
@@ -396,9 +399,11 @@ def principal():
             else:
                 prec = True
             pos5 = postes(base, erreurs)
-            for pid, (ab, ht) in pos5.items():
+            for pid, (ab, ht, eq) in pos5.items():
                 if pid in joueurs:
                     joueurs[pid]["p5"] = ab
+                    if eq:  # équipe actuelle d'après l'effectif (corrige les joueurs transférés)
+                        joueurs[pid]["t"] = eq
                     try:
                         joueurs[pid]["ht"] = float(ht) if ht else None
                     except (TypeError, ValueError):
