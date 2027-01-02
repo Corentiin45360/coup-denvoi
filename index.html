@@ -387,7 +387,10 @@ const njCl=p=>p==null?'':p>=.6?'g':p>=.4?'o':'r';
 function njLoad(cb){
  if(NJ){cb();return}
  app.innerHTML=entete('nba')+`<p class="mut" style="margin-top:14px">Chargement des joueurs…</p>`;
- fetch('nba_joueurs.json?'+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()}).catch(()=>({joueurs:{},def:{},erreurs:['nba_joueurs.json introuvable']})).then(j=>{NJ=j;NJ.dbs=(j.saison||2026)+'-08-01';NJN={};for(const[id,p]of Object.entries(j.joueurs||{}))NJN[p.n+'|'+p.t]=id;cb()})}
+ fetch('nba_joueurs.json?'+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()}).catch(()=>({joueurs:{},def:{},erreurs:['nba_joueurs.json introuvable']})).then(j=>{NJ=j;NJ.dbs=(j.saison||2026)+'-08-01';NJN={};for(const[id,p]of Object.entries(j.joueurs||{}))NJN[p.n+'|'+p.t]=id;
+  fetch('nba_carriere.json?'+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()}).catch(()=>null).then(c=>{NC=c;cb()})})}
+let NC=null;
+const njCarr=(id,opp)=>{const e=NC&&NC.j&&NC.j[id];if(!e||!e.o||!e.o[opp])return null;return e.o[opp].map(q=>[q[0],opp,q[1],q[2],q[3],q[4],q[5],q[6],q[7],q[8],q[9],q[11],0,'',q[10]])};
 function nbVue(v){NS.vue=v;nba(1)}
 const njGames=j=>{const et=nbEt();return nbJour<=et?j.g.filter(g=>g[0]<nbJour):j.g};
 function njDefRank(opp,grp,stat){ // rang 1 = l'équipe qui concède le plus
@@ -402,11 +405,13 @@ function njInfo(id,stat,m){
  const j=NJ.joueurs[id],gs=njGames(j);if(!gs.length)return null;
  const dbs=(NJ.saison||2026)+'-08-01',cur=gs.filter(g=>g[0]>=dbs),serC=cur.map(g=>njV(g,stat));
  const ser=gs.map(g=>njV(g,stat)),opp=m?(m.h==j.t?m.a:m.h):null;
- const h2=opp?gs.filter(g=>g[1]==opp):[],hs=h2.map(g=>njV(g,stat));
+ let h2=opp?gs.filter(g=>g[1]==opp):[];const cr=opp?njCarr(id,opp):null;
+ if(cr){const vu=new Set(h2.map(g=>g[0])),et=nbEt();h2=cr.filter(g=>!vu.has(g[0])&&(nbJour>et||g[0]<nbJour)).concat(h2).sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0)}
+ const hs=h2.map(g=>njV(g,stat));
  const key=id+'|'+stat,est=njEst(serC.length>=5?serC:ser),ligne=NJL[key]!=null?NJL[key]:est;
  const dr=opp?njDefRank(opp,njGr(j),stat):null;
  const min10=moy(gs.slice(-10).map(g=>g[3]));
- return{id,j,gs,ser,cur,serC,opp,h2,hs,est,ligne,dr,m,min10,avg:moy(serC.length?serC:ser),l5:moy(ser.slice(-5)),l10:moy(ser.slice(-10)),l20:moy(ser.slice(-20)),
+ return{id,j,gs,ser,cur,serC,opp,h2,hs,hc:!!cr,est,ligne,dr,m,min10,avg:moy(serC.length?serC:ser),l5:moy(ser.slice(-5)),l10:moy(ser.slice(-10)),l20:moy(ser.slice(-20)),
   p5:njPct(ser.slice(-5),ligne),p10:njPct(ser.slice(-10),ligne),p20:njPct(ser.slice(-20),ligne),ph:njPct(hs,ligne),ps:serC.length?njPct(serC,ligne):null}}
 function njPill(t,p,n){return`<span class="njx ${njCl(p)}"><em>${t}</em><b>${p==null?'–':Math.round(p*100)+' %'}</b></span>`}
 function njPillD(x){const d=x.dr;const c=!d?'':d.rk<=10?'r':d.rk>=21?'g':'o';return`<span class="njx ${c}"><em>Déf.</em><b>${d?ord(d.rk):'–'}</b></span>`}
@@ -498,7 +503,7 @@ function njFiche(garder){
   const li=o=>`<div class="xgl"><span>${njE(o.p.n)} <small class="mut">${njE(o.p.p||'')}</small></span><b>${f1(o.mn)} min</b></div>`;
   return`<div class="sub">${nbN(tm)} · cinq majeur probable</div>${ST.map(li).join('')}<div class="sub">Rotation</div>${BE.map(li).join('')}`};
  const a3=compo(j.t)+compo(opp);
- const a4=x.h2.length?`<table class="nbtb"><tr><th>Date</th><th>Lieu</th><th>Min</th><th>${NJST[st][0]}</th><th>Ligne</th></tr>${x.h2.slice().reverse().map(g=>{const v=njV(g,st);return`<tr><td>${g[0].slice(8)}/${g[0].slice(5,7)}</td><td>${g[2]?'Dom.':'Ext.'}</td><td>${g[3]}</td><td class="${v>l?'gv':'rv'}"><b>${v}</b></td><td>${dl(l)}</td></tr>`}).join('')}</table><p class="mut">${x.h2.filter(g=>njV(g,st)>l).length}/${x.h2.length} au-dessus de la ligne cette saison.</p>`:'<p class="mut">Pas encore de match face à cette équipe cette saison.</p>';
+ const a4=x.h2.length?`<table class="nbtb"><tr><th>Date</th><th>Lieu</th><th>Min</th><th>${NJST[st][0]}</th><th>Ligne</th></tr>${x.h2.slice().reverse().map(g=>{const v=njV(g,st);return`<tr><td>${g[0].slice(8)}/${g[0].slice(5,7)}/${g[0].slice(2,4)}</td><td>${g[2]?'Dom.':'Ext.'}</td><td>${g[3]}</td><td class="${v>l?'gv':'rv'}"><b>${v}</b></td><td>${dl(l)}</td></tr>`}).join('')}</table><p class="mut">${x.h2.filter(g=>njV(g,st)>l).length}/${x.h2.length} au-dessus de la ligne ${x.hc?'en carrière (saisons régulières et playoffs)':'cette saison'}.${x.hc?'':' La carrière complète arrive avec la mise à jour du robot.'}</p>`:'<p class="mut">Pas de match face à cette équipe.</p>';
  const D=NJ.def||{};const dg=(tm,gr)=>{const d=njDefRank(tm,gr,st);return d};
  const mygr=njGr(j);
  const TS_=['pts','reb','ast','p3','st','bl','pr','pa','ra','pra'],TL={pts:'Points',reb:'Rebonds',ast:'Passes',p3:'Tirs à 3 pts',st:'Interceptions',bl:'Contres',pr:'Pts+reb',pa:'Pts+pas',ra:'Reb+pas',pra:'Pts+reb+pas'};
