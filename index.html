@@ -538,7 +538,7 @@ function nbFiche(garder){
  const rp=(gs)=>gs.length&&m.d?nbDiff(m.d,gs[gs.length-1].dt)-1:null;const ra_=rp(ga),rh_=rp(gh);
  if(ra_!=null&&rh_!=null&&!fini)cmp('Repos',ra_==0?'Back-to-back':ra_+' j',rh_==0?'Back-to-back':rh_+' j',Math.min(ra_,3),Math.min(rh_,3));
  const nt=sL+sR+sE;
- const papier=`<div class="nbpap"><b>${sL==sR?'Match équilibré':'Sur le papier : avantage '+nbN(sL>sR?m.a:m.h)}</b><p>${nbN(m.a)} devant sur ${sL} critère${sL>1?'s':''} · ${sE} à égalité · ${nbN(m.h)} devant sur ${sR}${p!=null&&!fini?`<br>Estimation statistique : ${nbN(m.h)} ${Math.round(p*100)} % · ${nbN(m.a)} ${Math.round((1-p)*100)} %`:''}</p></div>`;
+ const papier='';
  const ct=nbCote(m);
  let ligneSoir='';
  if(ct&&!fini){const dh=nbDec(ct.mh),da=nbDec(ct.ma);
