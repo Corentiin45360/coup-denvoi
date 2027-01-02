@@ -120,9 +120,10 @@ footer{padding:12px 0}
 .nbch div{display:flex;height:9px;border-radius:9px;overflow:hidden;margin:5px 0 3px;background:#26262e}.nbch span{display:block;height:100%}
 .nbch p{display:flex;justify-content:space-between;font:800 12.5px Figtree;letter-spacing:0;color:#f4f4f6}
 .nbgo{display:block;margin-top:10px;text-align:center;background:#878df5;color:#0a0a0c;border-radius:99px;padding:10px;font:800 13px Figtree}
+.hco{display:block;width:fit-content;margin:8px auto 0;background:rgba(255,255,255,.1);border-radius:10px;padding:4px 12px;font:800 16px Figtree;color:#fff}.nbhero .hcn{display:block;font-size:10.5px;color:#8c8c99;font-weight:600;margin-top:4px}.nbl2 .logo{width:26px;height:26px;font-size:8px}.nbm .fl{display:flex;justify-content:flex-end}
 .hcote{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid #2b2752}.hero .hcote{border-top-color:rgba(255,255,255,.2)}.hcote span{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#9a9aa6}.hcote b{background:rgba(255,255,255,.1);border-radius:10px;padding:5px 11px;font-size:15px}.hcote small{width:100%;text-align:center;color:#8c8c99;font-size:11px}
 .nbhero{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center;text-align:center;background:linear-gradient(160deg,#1d1840,#15151a);border:1px solid #2b2752;border-radius:20px;padding:18px 10px}
-.nbhero img,.nbhero .nblg{width:64px;height:64px;object-fit:contain;margin:0 auto 6px}
+.nbhero img,.nbhero .nblg,.nbhero .logo{width:64px;height:64px;object-fit:contain;margin:0 auto 6px}
 .nbhero b{display:block;font:800 17px Figtree}.nbhero small{color:#9a9aa6;font-size:11.5px}
 .nbhero .mid{font:800 22px Figtree;color:#878df5}.nbhero .mid small{display:block;font-size:11.5px;color:#9a9aa6;font-weight:700}
 .nbpap{margin:12px 0;background:#15151a;border:1px solid #26262e;border-radius:16px;padding:14px;text-align:center}
@@ -297,6 +298,11 @@ function entete(sp){return `<header><h1 class="logo-t"><span class="lc">C</span>
 let NBP=null,NBA=null,NB=null,nbJour=null,nbId=null;const NO=new Set(['face']);const NS={pal:'tot',cl:'auto',clv:'s',fo:10,fof:'all'};
 const NBT={ATL:['Hawks','atl','E'],BOS:['Celtics','bos','E'],BKN:['Nets','bkn','E'],CHA:['Hornets','cha','E'],CHI:['Bulls','chi','E'],CLE:['Cavaliers','cle','E'],DAL:['Mavericks','dal','W'],DEN:['Nuggets','den','W'],DET:['Pistons','det','E'],GSW:['Warriors','gs','W'],HOU:['Rockets','hou','W'],IND:['Pacers','ind','E'],LAC:['Clippers','lac','W'],LAL:['Lakers','lal','W'],MEM:['Grizzlies','mem','W'],MIA:['Heat','mia','E'],MIL:['Bucks','mil','E'],MIN:['Timberwolves','min','W'],NOP:['Pelicans','no','W'],NYK:['Knicks','ny','E'],OKC:['Thunder','okc','W'],ORL:['Magic','orl','E'],PHI:['76ers','phi','E'],PHX:['Suns','phx','W'],POR:['Trail Blazers','por','W'],SAC:['Kings','sac','W'],SAS:['Spurs','sa','W'],TOR:['Raptors','tor','E'],UTA:['Jazz','utah','W'],WAS:['Wizards','wsh','E']};
 const TEAMS=Object.keys(NBT);
+const nbMl=m=>{const c=nbCote(m);if(!c)return null;const f=v=>v.toFixed(2).replace('.',','),am=v=>v>0?1+v/100:1+100/-v;
+ if(c.mh!=null&&c.ma!=null)return{h:f(am(c.mh)),a:f(am(c.ma)),est:0};
+ if(!c.fav||c.ligne==null)return null;
+ const z=x=>{const t=1/(1+.2316419*Math.abs(x)),d=.3989423*Math.exp(-x*x/2),p=d*t*(.3193815+t*(-.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return x>0?1-p:p};
+ const pf=z(c.ligne/12),cf=f(.95/pf),cd=f(.95/(1-pf));return c.fav==m.h?{h:cf,a:cd,est:1}:{h:cd,a:cf,est:1}};
 const nbCote=m=>NBP&&NBP.cotes&&NBP.cotes[m.d+'|'+m.h+'|'+m.a]||null;
 const nbSg=x=>(x>0?'+':x<0?'−':'')+String(Math.abs(x)).replace('.',',');
 const nbML=x=>x==null?'–':nbSg(x);
@@ -577,7 +583,7 @@ function nbFiche(garder){
  const m=NBA.matchs.find(x=>x.i==nbId);if(!m){nba();return}
  const fin=nbFin(m),T=nbTable(fin,'s'),P=nbPts(fin),gh=nbGames(fin,m.h),ga=nbGames(fin,m.a),p=nbProb(m,fin),fini=m.s=='final';
  const H=T.by[m.h],A=T.by[m.a];
- const hero=`<div class="nbhero"><div>${nbLogo(m.a)}<b>${nbN(m.a)}</b><small>${A.w}-${A.l} · ${nbRk(T,m.a)}</small></div><div class="mid">${fini?`${m.as} – ${m.hs}<small>Terminé</small>`:`@<small>${nbFr(m.d,{weekday:'long',day:'numeric',month:'long'})}<br>${nbHeure(m.t)}</small>`}</div><div>${nbLogo(m.h)}<b>${nbN(m.h)}</b><small>${H.w}-${H.l} · ${nbRk(T,m.h)}</small></div>${(()=>{const c=nbCote(m);if(!c||!(c.fav||c.total))return'';const fx=v=>String(v).replace('.',',');return`<div class="hcote"><span>Cote</span>${c.fav?`<b>${c.fav} −${fx(c.ligne)}</b>`:''}${c.total?`<b>Total ${fx(c.total)}</b>`:''}<small>${c.src||''}</small></div>`})()}</div>`;
+ const cm=nbMl(m),hero=`<div class="nbhero"><div>${nbLogo(m.a)}<b>${nbN(m.a)}</b><small>${A.w}-${A.l} · ${nbRk(T,m.a)}</small>${cm&&!fini?`<span class="hco">${cm.a}</span>`:''}</div><div class="mid">${fini?`${m.as} – ${m.hs}<small>Terminé</small>`:`@<small>${nbFr(m.d,{weekday:'long',day:'numeric',month:'long'})}<br>${nbHeure(m.t)}</small>`}</div><div>${nbLogo(m.h)}<b>${nbN(m.h)}</b><small>${H.w}-${H.l} · ${nbRk(T,m.h)}</small>${cm&&!fini?`<span class="hco">${cm.h}</span>`:''}</div></div>`;
  // --- comparatif : l'équipe à l'extérieur est à gauche, celle à domicile à droite
  const L=[];let sL=0,sR=0,sE=0;
  const cmp=(lb,a,b,pa,pb,sa,sb,low)=>{const eq=Math.abs(pa-pb)<1e-9;const lw=eq?0:(low?pa<pb:pa>pb);
@@ -622,7 +628,7 @@ function nbFiche(garder){
   nbAcc('qt','Mi-temps, quarts et live','quarts',nbQuarts(m,gh,ga)),
   nbAcc('rp','Repos et rythme','repos',nbRepos(m,gh,ga)),
   nbAcc('dy','La dynamique','10 derniers',nbDyn(m,gh,ga))].join('');
- app.innerHTML=`<button class="back" onclick="nba(1)">Retour aux matchs</button><p class="mut" style="margin-top:12px">NBA · ${nbFr(m.d,{weekday:'long',day:'numeric',month:'long'})}</p>${hero}${papier}${comp}<div class="dk">Toutes les analyses</div>${corps}<p class="nbn">Analyse statistique calculée à partir des résultats de la saison, pas un conseil de pari. Les cotes, lignes d’écart et totaux du soir ne sont pas disponibles gratuitement. 18+.</p>`;
+ app.innerHTML=`<button class="back" onclick="nba(1)">Retour aux matchs</button><p class="mut" style="margin-top:12px">NBA · ${nbFr(m.d,{weekday:'long',day:'numeric',month:'long'})}</p>${hero}${cm&&cm.est&&!fini?'<p class="mut" style="margin:8px 0 0;font-size:12px;text-align:center">Cotes estimées d’après l’écart (ESPN ne donne pas les cotes victoire)</p>':''}${papier}${comp}<div class="dk">Toutes les analyses</div>${corps}<p class="nbn">Analyse statistique calculée à partir des résultats de la saison, pas un conseil de pari. Les cotes, lignes d’écart et totaux du soir ne sont pas disponibles gratuitement. 18+.</p>`;
  if(!garder)scrollTo(0,0)}
 const nbNom=(a,b)=>`<div class="nbsub">${nbN(a)}</div>`;
 function nbScoreLigne(x,pov){const g=x.h==pov;const w=(g?x.hs>x.as:x.as>x.hs);return`<div class="nbgm"><span class="mut">${nbFr(x.d,{day:'numeric',month:'short'})}</span><span>${nbLogo(x.a,'')}${x.a} @ ${x.h}</span><b>${x.as} – ${x.hs}</b><span class="${w?'w':'l'}">${w?'V':'D'}</span></div>`}
@@ -750,10 +756,11 @@ function tnRow(lb,a,b,o){o=o||{};const f=o.f||tnNum,s=o.lo?-1:1;
  const x=o.lo?b:a,y=o.lo?a:b,tot=(x||0)+(y||0),pa=ok&&tot>0?Math.max(8,Math.min(92,100*x/tot)):50;
  return`<div class="tnr"><div class="lb">${lb}</div><div class="vv"><div><b>${f(a)}</b>${o.sa?`<small>${o.sa}</small>`:''}</div><div><b>${f(b)}</b>${o.sb?`<small>${o.sb}</small>`:''}</div></div><div class="nbb"><span class="${!ok?'e':ga?'l':'x'}" style="width:${pa}%"></span><span class="${!ok?'e':gb?'l':'x'}" style="width:${100-pa}%"></span></div></div>`}
 const tnHdr=t=>`<div class="nbsub">${t}</div>`;
+const tnCt=(m,i)=>{const p=m.pr;if(p==null||p<=0||p>=1||m.s=='post')return'';return`<span class="hco">${(1/(i?1-p:p)).toFixed(2).replace('.',',')}</span>`};
 function tnFiche(garder){
  const m=TN.matchs.find(x=>x.i==tnId);if(!m){tennis();return}
  const A=m.k?tnJ(m,0):null,B=m.k?tnJ(m,1):null,n=m.nm.map(tnNm);
- const hero=`<div class="nbhero"><div>${A?`<div class="tnbig">${tnFl(A.ioc)}</div>`:''}<b>${m.nm[0]}</b><small>${A?[tnRk(A.rk),A.ag?Math.round(A.ag)+' ans':''].filter(Boolean).join(' · '):'Hors base'}</small></div><div class="mid">${m.s=='post'?'Fin':nbHeure(m.t)}<small>${tnRd(m.rd)}</small></div><div>${B?`<div class="tnbig">${tnFl(B.ioc)}</div>`:''}<b>${m.nm[1]}</b><small>${B?[tnRk(B.rk),B.ag?Math.round(B.ag)+' ans':''].filter(Boolean).join(' · '):'Hors base'}</small></div>${m.pr!=null&&m.pr>0&&m.pr<1?`<div class="hcote"><span>Cote du modèle</span><b>${(1/m.pr).toFixed(2).replace('.',',')}</b><b>${(1/(1-m.pr)).toFixed(2).replace('.',',')}</b><small>pas une cote de bookmaker</small></div>`:''}</div>`;
+ const hero=`<div class="nbhero"><div>${A?`<div class="tnbig">${tnFl(A.ioc)}</div>`:''}<b>${m.nm[0]}</b><small>${A?[tnRk(A.rk),A.ag?Math.round(A.ag)+' ans':''].filter(Boolean).join(' · '):'Hors base'}</small>${tnCt(m,0)}</div><div class="mid">${m.s=='post'?'Fin':nbHeure(m.t)}<small>${tnRd(m.rd)}</small></div><div>${B?`<div class="tnbig">${tnFl(B.ioc)}</div>`:''}<b>${m.nm[1]}</b><small>${B?[tnRk(B.rk),B.ag?Math.round(B.ag)+' ans':''].filter(Boolean).join(' · '):'Hors base'}</small>${tnCt(m,1)}</div></div>`;
  const meta=`<p class="mut" style="margin:12px 0 0">${tnTn(m)} · ${SURFN[m.surf]}${m.lv&&LVN[m.lv]?' · '+LVN[m.lv]:''} · ${nbFr(tnD(m.t),{weekday:'long',day:'numeric',month:'long'})}</p>`;
  let corps;
  if(!A||!B)corps=`<div class="card" style="margin-top:12px"><p class="mut">Un des joueurs n’est pas dans la base de résultats (qualifié, jeune joueur ou nom différent). Pas d’analyse pour ce match.${TN.diag?'':''}</p></div>`;
@@ -767,7 +774,7 @@ function tnFiche(garder){
   const tabs=[['cles','⭐ Facteurs clés'],['sty','🎭 Style de jeu'],['forme','📈 Forme'],['stats','🧭 Stats comparées'],['h2h','🤝 H2H'],['bilan','📊 Bilan'],['tournoi','🏆 Tournoi'],['meteo','🌤 Météo'],['ann','📐 Stats annexes'],['aces','💥 Aces'],['ana','⚔️ Analyse']];
   const T={cles:tnCles,sty:tnSty,forme:tnForme,stats:tnStats,h2h:tnH2H,bilan:tnBilan,tournoi:tnTournoi,meteo:tnMeteo,ann:tnAnn,aces:tnAces,ana:tnAna}[TS.tab];
   corps=`<div class="nbtabs tnmain">${tabs.map(([v,t])=>`<button aria-selected="${TS.tab==v}" onclick="tnSet('tab','${v}')">${t}</button>`).join('')}</div><div class="card">${T(m,A,B,n)}</div>`}
- app.innerHTML=`<button class="back" onclick="tennis(1)">Retour aux matchs</button>${meta}<div style="margin-top:10px">${hero}</div>${corps}<p class="nbn">Analyse statistique tirée des résultats ATP/WTA (Jeff Sackmann, CC BY-NC-SA, et TennisMyLife) : estimation maison, pas un conseil de pari. Les cotes ne sont pas disponibles gratuitement. 18+.</p>`;
+ app.innerHTML=`<button class="back" onclick="tennis(1)">Retour aux matchs</button>${meta}<div style="margin-top:10px">${hero}</div>${m.pr!=null&&m.s!='post'?'<p class="mut" style="margin:8px 0 0;font-size:12px;text-align:center">Cotes calculées par le modèle, pas par un bookmaker</p>':''}${corps}<p class="nbn">Analyse statistique tirée des résultats ATP/WTA (Jeff Sackmann, CC BY-NC-SA, et TennisMyLife) : estimation maison, pas un conseil de pari. Les cotes ne sont pas disponibles gratuitement. 18+.</p>`;
  if(!garder)scrollTo(0,0)}
 const STYD={'Gros serveur':'Beaucoup d’aces, service dominant, retour plutôt faible.','Serveur-attaquant':'Service puissant et bon retour : gros serveur qui sait aussi jouer du fond.','Complet':'Très bon service et très bon retour.','Relanceur':'Retour solide, service moins dangereux : gagne en contre-attaque.','Défenseur':'Peu d’aces, service fragile : s’appuie sur la régularité et le retour.','Attaquant de fond':'Profil équilibré, joue surtout du fond de court.'};
 function tnSty(m,A,B,n){
@@ -945,7 +952,7 @@ function list(garder){
  if(filtre!='ALL'&&!ligues.includes(filtre))filtre='ALL';
  const puces=`<div class="chips"><button class="chip" aria-pressed="${filtre=='ALL'}" onclick="filtre='ALL';list(1)">ALL</button>`+ligues.map(l=>`<button class="chip" aria-pressed="${filtre==l}" title="${l}" onclick="filtre='${l}';list(1)">${lgLogo(l)?`<img alt="${l}" src="${lgLogo(l)}" onerror="lgf(this,'${l.split(' ')[0]}')">`:l.split(' ')[0]}</button>`).join('')+'</div>';
  const groupes=ligues.filter(l=>filtre=='ALL'||filtre==l).map(l=>{
-  const lignes=cur.map((e,k)=>e.lg==l?`<button class="mrow" onclick="show(${k})"><div><div class="tl">${minilogo(e.h)}${nm(e.h)}</div><div class="tl">${minilogo(e.a)}${nm(e.a)}</div></div><div class="mr">${fleche}<span>${e.t||''}</span></div></button>`:'').join('');
+  const lignes=cur.map((e,k)=>e.lg==l?`<button class="nbm" onclick="show(${k})"><div class="nbhr">${e.t||'–'}</div><div class="nbeq"><div class="nbl2">${minilogo(e.h)}<b>${nm(e.h)}</b></div><div class="nbl2">${minilogo(e.a)}<b>${nm(e.a)}</b></div></div><div class="fl">${fleche}</div></button>`:'').join('');
   const n=cur.filter(e=>e.lg==l).length,ouvert=!fermes.has(l);
   return `<button class="lgh" aria-expanded="${ouvert}" onclick="basculer('${l}')">${lgLogo(l)?`<img alt="" src="${lgLogo(l)}" onerror="lgf(this)">`:''}<span class="lt"><b>${l}</b><small>${LGS[l][0]}</small></span><span class="badge">${n}</span><span class="chev"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f4f4f6" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></span></button>${ouvert?lignes:''}`}).join('');
  app.innerHTML=entete('foot')+calendrier()+(cur.length?puces+`<div class="pophead"><h2>Compétitions</h2><button onclick="toutOuvrir()">${fermes.size?'Tout ouvrir':'Tout fermer'}</button></div>`+groupes:`<div class="card">Aucun match chargé pour cette date.</div>`)+foot;
@@ -978,12 +985,8 @@ function fiche(e){
   <div class="bl"><small style="color:${k1}">${ih}</small><div class="bt"><em style="width:${w(x,a.length)}%;background:${g1}"></em><u></u></div></div>
   <div class="bl"><small style="color:${k2}">${ia}</small><div class="bt"><em style="width:${w(y,b.length)}%;background:${g2}"></em><u></u></div></div></div>`};
  app.innerHTML=`<button class="back" onclick="list()">Retour aux matchs</button>
- <div class="hero${sb?' sb':''}" style="background:linear-gradient(135deg,${c1},${c2})">
-  <div class="top"><span class="pill">${lgLogo(e.lg)?`<img alt="" src="${lgLogo(e.lg)}" onerror="lgf(this)">`:''}${abr} · ${e.lg.toUpperCase()}</span></div>
-  <div class="when">${lj} ${e.t||''}</div>
-  <div class="r2"><div><h2>${nm(e.h)}</h2><div class="vs">v ${nm(e.a)}</div></div><div class="lg2">${logo(e.h)}${logo(e.a)}</div></div>
-  ${(()=>{const c=e.cotes||{},fx=v=>v==null?null:Number(v).toFixed(2).replace('.',',');return c.h!=null&&c.a!=null?`<div class="hcote"><span>Cotes</span><b>1 · ${fx(c.h)}</b>${c.n!=null?`<b>N · ${fx(c.n)}</b>`:''}<b>2 · ${fx(c.a)}</b>${c.o25!=null?`<b>+2,5 buts · ${fx(c.o25)}</b>`:''}<small>marché</small></div>`:''})()}
- </div>
+ <p class="mut" style="margin:12px 0 6px">${lgLogo(e.lg)?`<img alt="" src="${lgLogo(e.lg)}" style="width:16px;height:16px;object-fit:contain;vertical-align:-3px;margin-right:6px" onerror="lgf(this)">`:''}${e.lg} · ${d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}).replace(/^./,x=>x.toUpperCase())}</p>
+ ${(()=>{const c=e.cotes||{},fx=v=>v==null?'':`<span class="hco">${Number(v).toFixed(2).replace('.',',')}</span>`;return`<div class="nbhero"><div>${logo(e.h)}<b>${nm(e.h)}</b>${fx(c.h)}</div><div class="mid">${e.t||'@'}<small>${lj.charAt(0)+lj.slice(1).toLowerCase()}</small>${fx(c.n)}</div><div>${logo(e.a)}<b>${nm(e.a)}</b>${fx(c.a)}</div></div>`})()}
  <div class="tabs"><button class="tab" onclick="tab(0)">Stats</button><button class="tab" onclick="tab(1)">Lineup</button><button class="tab" onclick="tab(2)">Arbitre</button></div>
  <section class="pane">
  <div class="dk">Forme et tendances</div>${carte(e.h,H,true)}${carte(e.a,A,false)}
