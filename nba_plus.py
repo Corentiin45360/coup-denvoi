@@ -5,7 +5,8 @@ import json, re, time, urllib.error, urllib.request
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
-BASE = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/"
+BASES = ["https://site.api.espn.com/apis/site/v2/sports/basketball/nba/",
+         "https://site.web.api.espn.com/apis/site/v2/sports/basketball/nba/"]  # la 2e répond quand la 1re refuse (403)
 SURNOMS = {"Hawks": "ATL", "Celtics": "BOS", "Nets": "BKN", "Hornets": "CHA", "Bulls": "CHI", "Cavaliers": "CLE",
            "Mavericks": "DAL", "Nuggets": "DEN", "Pistons": "DET", "Warriors": "GSW", "Rockets": "HOU", "Pacers": "IND",
            "Clippers": "LAC", "Lakers": "LAL", "Grizzlies": "MEM", "Heat": "MIA", "Bucks": "MIL", "Timberwolves": "MIN",
@@ -14,10 +15,22 @@ SURNOMS = {"Hawks": "ATL", "Celtics": "BOS", "Nets": "BKN", "Hornets": "CHA", "B
 ALIAS = {"NY": "NYK", "GS": "GSW", "SA": "SAS", "NO": "NOP", "UTAH": "UTA", "WSH": "WAS", "PHO": "PHX", "BRK": "BKN", "CHO": "CHA"}
 
 
-def lire(url):
-    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 statsco-robot", "Accept": "application/json"})
-    with urllib.request.urlopen(req, timeout=40) as r:
-        return json.loads(r.read().decode("utf-8"))
+HOTE = [None]  # adresse ESPN qui a répondu : on la garde pour les appels suivants
+
+
+def lire(chemin):
+    """Lit chemin sur ESPN en essayant les deux adresses ; garde celle qui répond."""
+    derniere = None
+    for base in ([HOTE[0]] if HOTE[0] else BASES):
+        req = urllib.request.Request(base + chemin, headers={"User-Agent": "statsco-robot", "Accept": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=40) as r:
+                data = json.loads(r.read().decode("utf-8"))
+            HOTE[0] = base
+            return data
+        except Exception as err:
+            derniere = err
+    raise derniere
 
 
 def abr(equipe):
@@ -101,7 +114,7 @@ if __name__ == "__main__":
     for k in range(-1, 7):
         jour = et + timedelta(days=k)
         try:
-            data = lire(BASE + "scoreboard?dates=" + jour.strftime("%Y%m%d"))
+            data = lire("scoreboard?dates=" + jour.strftime("%Y%m%d"))
             if not champs and data.get("events"):
                 champs = ", ".join(sorted((data["events"][0].get("competitions") or [{}])[0].keys()))
             for (h, a), v in cotes_jour(data).items():
@@ -109,9 +122,9 @@ if __name__ == "__main__":
             time.sleep(0.5)
         except Exception as err:
             erreurs.append(f"scoreboard {jour} : {err}")
-    diag.append(f"{len(cotes)} matchs avec cotes")
+    diag.append(f"{len(cotes)} matchs avec cotes" + (" · ESPN : " + HOTE[0].split("/apis")[0] if HOTE[0] else ""))
     try:
-        d = lire(BASE + "injuries")
+        d = lire("injuries")
         bl = blesses(d)
         diag.append(f"blessés : {sum(len(v) for v in bl.values())} joueurs dans {len(bl)} équipes")
     except Exception as err:
