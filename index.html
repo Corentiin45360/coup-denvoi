@@ -391,9 +391,9 @@ const njCl=p=>p==null?'':p>=.6?'g':p>=.4?'o':'r';
 function njLoad(cb){
  if(NJ){cb();return}
  app.innerHTML=entete('nba')+`<p class="mut" style="margin-top:14px">Chargement des joueurs…</p>`;
- fetch('nba_joueurs.json?'+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()}).catch(()=>({joueurs:{},def:{},erreurs:['nba_joueurs.json introuvable']})).then(j=>{NJ=j;NJ.dbs=(j.saison||2026)+'-08-01';NJN={};for(const[id,p]of Object.entries(j.joueurs||{}))NJN[p.n+'|'+p.t]=id;
+ fetch('nba_joueurs.json?'+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()}).catch(()=>({joueurs:{},def:{},erreurs:['nba_joueurs.json introuvable']})).then(j=>{NJ=j;NJ.dbs=(j.saison||2026)+'-08-01';NJN={};NJNN={};for(const[id,p]of Object.entries(j.joueurs||{})){NJN[p.n+'|'+p.t]=id;NJNN[p.n]=id};
   fetch('nba_carriere.json?'+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()}).catch(()=>null).then(c=>{NC=c;cb()})})}
-let NC=null;
+let NC=null,NJNN={};
 const njCarr=(id,opp)=>{const e=NC&&NC.j&&NC.j[id];if(!e||!e.o||!e.o[opp])return null;return e.o[opp].map(q=>[q[0],opp,q[1],q[2],q[3],q[4],q[5],q[6],q[7],q[8],q[9],q[11],0,'',q[10]])};
 function nbVue(v){NS.vue=v;nba(1)}
 const njGames=j=>{const et=nbEt();return nbJour<=et?j.g.filter(g=>g[0]<nbJour):j.g};
@@ -422,7 +422,7 @@ function njPillD(x){const d=x.dr;const c=!d?'':d.rk<=10?'r':d.rk>=21?'g':'o';ret
 function njJoueursJour(jm){
  const et=nbEt(),out=[];const blesses=NBP&&NBP.blesses||{};
  for(const m of jm){for(const tm of[m.a,m.h]){
-  const hors=new Set((blesses[tm]||[]).filter(b=>/out/i.test(b.s)).map(b=>b.n));
+  const hors=new Set((blesses[tm]||[]).filter(b=>/out|susp/i.test(b.s)).map(b=>b.n));
   for(const[id,j]of Object.entries(NJ.joueurs)){
    if(j.t!=tm||hors.has(j.n))continue;const gs=njGames(j);if(gs.length<3)continue;
    const der=gs[gs.length-1][0];if(nbDiff(nbJour,der)>30)continue;
@@ -472,7 +472,7 @@ function njNote(x){
  const m10=moy(x.gs.slice(-10).map(g=>g[3])),mS=moy((x.cur.length?x.cur:x.gs).map(g=>g[3]));
  // 1. absents de son équipe
  const bl=NBP&&NBP.blesses&&Object.keys(NBP.blesses).length;
- if(bl){const ab=njAbsents(tm).filter(q=>q.n!=x.j.n),sp=sum(ab.map(q=>q.pts||0)),ts=D[tm]&&D[tm].tot!=null&&D[tm].pts!=null?D[tm].tot-D[tm].pts:114,sh=Math.min(.6,sp/ts),ex=Math.max(0,sh-.1);
+ if(bl){const rec=q=>q.der&&nbDiff(nbJour,q.der)<=14,ab=njAbsents(tm).filter(q=>q.n!=x.j.n&&rec(q)),sp=sum(ab.map(q=>q.pts||0)),ts=D[tm]&&D[tm].tot!=null&&D[tm].pts!=null?D[tm].tot-D[tm].pts:114,sh=Math.min(.6,sp/ts),ex=Math.max(0,sh-.1);
   add('🚑','Absents '+tm,'',a*ex/(1-sh)*.5,ab.length?'Sans '+ab.slice(0,3).map(q=>q.n).join(', ')+' : '+Math.round(sh*100)+' % des points de l’équipe, contre 10 % d’habitude':'Aucun absent notable')}
  // 2. forme par minute
  const r10=sum(x.gs.slice(-10).map(g=>njV(g,st)))/Math.max(1,sum(x.gs.slice(-10).map(g=>g[3]))),cg=(x.cur.length?x.cur:x.gs),rS=sum(cg.map(g=>njV(g,st)))/Math.max(1,sum(cg.map(g=>g[3])));
@@ -497,7 +497,7 @@ function njNote(x){
 const njNc=s=>s>=60?'g':s>=45?'o':'r';
 function njRing(s){const c=RCOL[njNc(s)],R=24,L=2*Math.PI*R;return`<svg class="njring" viewBox="0 0 60 60"><circle cx="30" cy="30" r="${R}" fill="none" stroke="#26262e" stroke-width="6"/><circle cx="30" cy="30" r="${R}" fill="none" stroke="${c}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(L*s/100).toFixed(1)} ${L.toFixed(1)}" transform="rotate(-90 30 30)"/><text x="30" y="36" text-anchor="middle" font-size="19" font-weight="800" fill="#fff" font-family="Figtree,sans-serif">${s}</text></svg>`}
 function njAbsents(tm){const b=(NBP&&NBP.blesses&&NBP.blesses[tm])||[];
- return b.filter(x=>/out|doubt/i.test(x.s)).map(x=>{const id=NJN[x.n+'|'+tm],p=id&&NJ.joueurs[id];return{n:x.n,s:x.s,pts:p?moy(njGames(p).map(g=>g[4])):null,min:p?moy(njGames(p).map(g=>g[3])):null}})}
+ return b.filter(x=>/out|doubt|susp/i.test(x.s)).map(x=>{const id=NJN[x.n+'|'+tm]||NJNN[x.n],p=id&&NJ.joueurs[id],gs=p?njGames(p):[],cu=gs.filter(g=>g[0]>=NJ.dbs),gg=cu.length?cu:gs,der=gs.length?gs[gs.length-1][0]:null;return{n:x.n,s:x.s,pts:p?moy(gg.map(g=>g[4])):null,min:p?moy(gg.map(g=>g[3])):null,der}})}
 const GRN={PG:['Meneurs','aux meneurs','meneurs'],SG:['Arrières','aux arrières','arrières'],SF:['Ailiers','aux ailiers','ailiers'],PF:['Ailiers forts','aux ailiers forts','ailiers forts'],C:['Pivots','aux pivots','pivots'],G:['Meneurs / arrières','aux meneurs et arrières','arrières'],F:['Ailiers','aux ailiers','ailiers']};
 const rkc=d=>!d?'n':d.rk<=10?'r':d.rk>=21?'g':'o',RCOL={g:'#3ddc84',o:'#f5c542',r:'#ff5a5f'};
 function njDRows(tm,st,mygr){
