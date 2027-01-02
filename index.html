@@ -215,6 +215,11 @@ footer{padding:12px 0}
 .njdt .njpc{color:#8a8a96;font:600 12px Figtree;margin-right:2px}.njsep{height:1px;background:#26262e;margin:12px 0 4px}
 .njinf{width:20px;height:20px;border-radius:50%;border:1.5px solid #3ddc84;background:#12301f;color:#3ddc84;font:italic 800 12px serif;vertical-align:middle;margin-left:6px;cursor:pointer;padding:0}
 .njbig{display:block;width:100%;margin-top:10px;background:#12201a;border:1px solid #2b6a45;border-radius:14px;padding:14px;color:#3ddc84;font:700 14px Figtree;cursor:pointer}
+.nbgt{font:700 12px Figtree;color:#9a9aa6;margin:4px 0 8px}.nbgc{background:#101014;border:1px solid #26262e;border-radius:14px;padding:10px 12px;margin-bottom:8px}.nbgc.soir{border-color:#ff6a1f}
+.nbgh{font:800 14px Figtree;margin-bottom:6px}.nbgh small{color:#ff6a1f;font-weight:700;font-size:11px;margin-left:6px}
+.nbgl{display:grid;grid-template-columns:84px 1fr 46px 34px;gap:8px;align-items:center;margin:5px 0;font-size:12.5px}.nbgl .nbgn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#b9b9c4}.nbgl.fort .nbgn{color:#f4f4f6;font-weight:800}
+.nbgb{height:9px;background:#1d1e24;border-radius:9px;overflow:hidden}.nbgb u{display:block;height:100%;border-radius:9px;text-decoration:none}.nbgl b{text-align:right;font:800 13px Figtree}.nbgl small{color:#8a8a96;font-size:10.5px}
+.nbgl.fort .nbgb{height:11px}
 .gv{color:#3ddc84}.rv{color:#ff5a5f}
 </style></head><body><main id="app"></main>
 <script>
@@ -576,7 +581,9 @@ function nbLignes(vals,centre,pas,n){const c=Math.round(centre/pas)*pas;return A
 function nbPalTab(titre,valFn,gs1,gs2,lignes,lib,marque){
  const lab=l=>lib(l);const rate=(gs,l)=>{const v=gs.map(valFn).filter(x=>x!=null);return{p:v.length?v.filter(x=>x>l).length/v.length:null,n:v.length,k:v.filter(x=>x>l).length}};
  const c=r=>r.p==null?'–':`<span class="nbcell">${npc(r.p)} <small class="mut">${r.k}/${r.n}</small></span>`;
- return`<table class="nbtb"><tr><th>${titre}</th><th>${gs1.tm}</th><th>${gs2.tm}</th><th>Moyenne</th></tr>${lignes.map(l=>{const a=rate(gs1.gs,l),b=rate(gs2.gs,l);const mo=a.p!=null&&b.p!=null?(a.p+b.p)/2:null;return`<tr${marque!=null&&l==marque?' class="me"':''}><td>${lab(l)}${marque!=null&&l==marque?' <small style="color:#ff6a1f">ligne du soir</small>':''}</td><td>${c(a)}</td><td>${c(b)}</td><td><b>${mo==null?'–':npc(mo)}</b></td></tr>`}).join('')}</table>`}
+ const col=p=>p==null?'#33333d':p>=.6?'#3ddc84':p>=.4?'#f5c542':'#ff5a5f';
+ const ln=(nom,p,k,n,fort)=>`<div class="nbgl${fort?' fort':''}"><span class="nbgn">${nom}</span><div class="nbgb"><u style="width:${p==null?0:Math.max(3,Math.round(p*100))}%;background:${col(p)}"></u></div><b style="color:${col(p)}">${p==null?'–':npc(p)}</b><small>${k==null?'':k+'/'+n}</small></div>`;
+ return`<div class="nbgt">${titre} · part des matchs au-dessus du seuil</div>`+lignes.map(l=>{const a=rate(gs1.gs,l),b=rate(gs2.gs,l);const mo=a.p!=null&&b.p!=null?(a.p+b.p)/2:null;const soir=marque!=null&&l==marque;return`<div class="nbgc${soir?' soir':''}"><div class="nbgh">${lab(l)}${soir?' <small>ligne du soir</small>':''}</div>${ln(nbN(gs1.tm),a.p,a.k,a.n)}${ln(nbN(gs2.tm),b.p,b.k,b.n)}${ln('Moyenne',mo,null,0,1)}</div>`}).join('')}
 function nbPal(m,gh,ga){
  const A={tm:m.a,gs:ga},Hh={tm:m.h,gs:gh};let t='';
  const q=gs=>gs.filter(g=>g.q&&g.q.length>=2);
